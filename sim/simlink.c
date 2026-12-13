@@ -17,7 +17,18 @@ int		sim_active;
 sim_addr_t	sim_local_addr;
 
 static int	sim_fd = -1;
-static double	sim_clock;
+
+/*
+The clock: each frame starts at sim_frame_base (the previous base plus the
+frame's time step). Within a frame every call advances it by
+SIM_CALL_STEP, so busy-wait loops (Host_ShutdownServer waits up to three
+seconds for clients) finish after a bounded number of calls. If a frame's
+calls ran past the next base, the next base starts after them: the clock
+never goes backwards.
+*/
+#define SIM_CALL_STEP	1.0e-4
+static double	sim_frame_base;
+static double	sim_frame_offset;
 
 static unsigned char	in_buf[SIM_MESSAGE_MAX];
 static unsigned char	out_buf[SIM_MESSAGE_MAX];
@@ -131,8 +142,8 @@ void Sim_Init (int argc, char **argv)
 
 double Sim_Time (void)
 {
-	sim_clock += 1.0e-6;
-	return sim_clock;
+	sim_frame_offset += SIM_CALL_STEP;
+	return sim_frame_base + sim_frame_offset;
 }
 
 static void WriteAll (const unsigned char *data, int length)
@@ -294,7 +305,11 @@ double Sim_ReadFrame (void)
 	if (!have_step)
 		Sim_Fatal ("frame without step");
 
-	sim_clock += step.dt_us / 1000000.0;
+	if (sim_frame_offset > step.dt_us / 1000000.0)
+		sim_frame_base += sim_frame_offset;
+	else
+		sim_frame_base += step.dt_us / 1000000.0;
+	sim_frame_offset = 0;
 	return step.dt_us / 1000000.0;
 }
 

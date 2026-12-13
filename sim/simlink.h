@@ -29,8 +29,9 @@ extern sim_addr_t	sim_local_addr;	/* from -simaddr */
 /* Parses -simfd / -simaddr. Call first thing in main; harmless without them. */
 void Sim_Init (int argc, char **argv);
 
-/* The virtual clock in seconds. Each call advances it by a microsecond so
-that busy-wait timeouts still expire; the call sequence is deterministic. */
+/* The virtual clock in seconds: the frame's start time plus 100us per call
+this frame, so busy-wait timeouts still expire; the call sequence is
+deterministic. */
 double Sim_Time (void);
 
 /* Blocks for the next FRAME (returns its time step in seconds, after

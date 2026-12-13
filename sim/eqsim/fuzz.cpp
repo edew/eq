@@ -175,6 +175,8 @@ static void AddPlayerInput(Prng &g, Scenario *sc, int proc, uint64_t start, uint
 			a.kind = Action::Kind::kText;
 			if (nq && g.Chance(0.3))
 				a.text = NQCommand(g) + "\n";
+			else if (qw && g.Chance(0.3))	// a command for the server's QuakeC
+				a.text = "cmd " + ClientCommand(g, qw, server) + "\n";
 			else
 				a.text = ClientCommand(g, qw, server) + "\n";
 		} else {

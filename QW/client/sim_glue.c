@@ -70,6 +70,30 @@ static void Sim_SendProbe (void)
 	Sim_Probe (&p);
 }
 
+static int	pumped_this_frame;
+
+#ifndef SERVERONLY
+void Sim_PumpInput (void)
+{
+	double dt;
+
+	if (!sim_active)
+		return;
+	if (!pumped_this_frame) {
+		pumped_this_frame = 1;	// the frame's own call: input already applied
+		return;
+	}
+	// a modal loop inside this frame: yield to the simulator
+	Sim_SendProbe ();
+	Sim_SendReply ();
+	dt = Sim_ReadFrame ();
+	if (dt < 0)
+		Sys_Quit ();
+	sim_frames++;
+	Sim_ApplyEvents ();
+}
+#endif
+
 void Sim_MainLoop (void)
 {
 	double dt;
@@ -81,6 +105,7 @@ void Sim_MainLoop (void)
 		if (dt < 0)
 			Sys_Quit ();
 		Sim_ApplyEvents ();
+		pumped_this_frame = 0;
 #ifdef SERVERONLY
 		SV_Frame (dt);
 #else

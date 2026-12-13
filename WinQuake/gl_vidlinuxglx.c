@@ -833,6 +833,7 @@ void VID_Init(unsigned char *palette)
 
 void Sys_SendKeyEvents(void)
 {
+	Sim_PumpInput();
 	HandleEvents();
 }
 

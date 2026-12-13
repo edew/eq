@@ -2,6 +2,7 @@
 //
 //   eqsim run SCENARIO [options]     run a scenario file
 //   eqsim fuzz qw|nq [options]       generate and run random scenarios
+//   eqsim gen qw|nq --seed N         print the scenario a fuzz seed runs
 //
 // Common options:
 //   --bin-dir DIR      engine binaries (default build)
@@ -12,6 +13,9 @@
 //   --seed N           override the scenario's seed / first fuzz seed
 //   --no-setarch       keep address-space randomisation
 //   --dump-packets DIR save every delivered packet (fuzz seed corpora)
+//   --timeout SECS     an engine silent this long has hung (default 120)
+//   --wrap "CMD ARGS"  run each engine under CMD (absolute path), e.g.
+//                      "/usr/bin/gdb -batch -ex run -ex bt --args"
 //   -v                 log process starts and ends
 //
 // Fuzz options:
@@ -96,7 +100,18 @@ int main(int argc, char **argv)
 		else if (a == "--known") fuzz.known_path = value();
 		else if (a == "--jobs") fuzz.jobs = std::atoi(value().c_str());
 		else if (a == "--no-rerun") fuzz.rerun_every = 0;
+		else if (a == "--timeout") options.engine.reply_timeout_ms = std::atoi(value().c_str()) * 1000;
 		else if (a == "--record") fuzz.record = true;
+		else if (a == "--wrap") {
+			// e.g. --wrap "/usr/bin/gdb -batch -ex run -ex bt --args"
+			std::string w = value();
+			for (size_t p = 0; p < w.size();) {
+				size_t q = w.find(' ', p);
+				if (q == std::string::npos) q = w.size();
+				if (q > p) options.engine.wrap.push_back(w.substr(p, q - p));
+				p = q + 1;
+			}
+		}
 		else if (a == "-v") options.verbose = true;
 		else Usage();
 	}
@@ -109,6 +124,12 @@ int main(int argc, char **argv)
 		WorldResult r = world.Run();
 		PrintResult(sc, r);
 		return r.failures.empty() ? 0 : 1;
+	}
+	if (mode == "gen") {
+		FuzzTarget t = target == "nq" ? FuzzTarget::kNQ : FuzzTarget::kQW;
+		std::fputs(ScenarioToText(GenerateScenario(t, have_seed ? seed : 1, fuzz.seconds)).c_str(),
+		           stdout);
+		return 0;
 	}
 	if (mode == "fuzz") {
 		if (target == "qw") fuzz.target = FuzzTarget::kQW;

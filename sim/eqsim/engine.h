@@ -20,6 +20,7 @@ struct EngineConfig {
 	std::string display;	// DISPLAY for clients; empty: inherit none
 	int reply_timeout_ms = 120'000;	// a hung engine is a failure
 	bool setarch = true;	// disable ASLR
+	std::vector<std::string> wrap;	// command to run the engine under (gdb, rr, ...)
 };
 
 struct Packet {

@@ -1,3 +1,6 @@
 build/
 id1/
 build-asan/
+build-stub/
+build-stub-asan/
+build-fuzz/

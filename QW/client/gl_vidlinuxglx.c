@@ -641,6 +641,7 @@ void VID_Init(unsigned char *palette)
 
 void Sys_SendKeyEvents(void)
 {
+	Sim_PumpInput();
 	if (dpy) {
 		while (XPending(dpy)) 
 			GetEvent();

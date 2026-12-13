@@ -91,6 +91,7 @@ bool Engine::Start(Reply *startup)
 	if (config_.setarch) {
 		args = {"/usr/bin/setarch", "-R"};
 	}
+	args.insert(args.end(), config_.wrap.begin(), config_.wrap.end());
 	args.push_back(bin);
 	args.insert(args.end(), {"-simfd", "3", "-simaddr", AddrString(), "-basedir", "."});
 	if (spec_.program != Program::kQWSV)
@@ -109,7 +110,7 @@ bool Engine::Start(Reply *startup)
 		"GALLIUM_DRIVER=llvmpipe",
 		"__GLX_VENDOR_LIBRARY_NAME=mesa",
 		"MESA_SHADER_CACHE_DISABLE=true",
-		"ASAN_OPTIONS=detect_leaks=0:abort_on_error=0:exitcode=99:"
+		"ASAN_OPTIONS=detect_leaks=0:abort_on_error=0:exitcode=99:handle_abort=1:"
 		"detect_stack_use_after_return=1:strict_string_checks=1:"
 		"check_initialization_order=1",
 		"UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1:exitcode=98",
@@ -343,12 +344,26 @@ void Engine::Reap(EngineState state)
 		fd_ = -1;
 	}
 	if (pid_ > 0) {
-		if (state == EngineState::kHung)
-			kill(pid_, SIGKILL);
-		int status = 0;
+		if (state == EngineState::kHung) {
+			// SIGABRT first: sanitizer builds (handle_abort=1) print where
+			// the engine is stuck, which becomes the failure's signature
+			kill(pid_, SIGABRT);
+			for (int i = 0; i < 50; i++) {
+				if (waitpid(pid_, &exit_status_, WNOHANG) == pid_) {
+					pid_ = -1;
+					break;
+				}
+				usleep(100'000);
+			}
+			if (pid_ > 0)
+				kill(pid_, SIGKILL);
+		}
+		int status = exit_status_;
 		// an engine that sent EXIT is about to exit; one that closed the
 		// link without EXIT has crashed or been killed
-		while (waitpid(pid_, &status, 0) < 0 && errno == EINTR) {
+		if (pid_ > 0) {
+			while (waitpid(pid_, &status, 0) < 0 && errno == EINTR) {
+			}
 		}
 		exit_status_ = status;
 		pid_ = -1;

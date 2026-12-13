@@ -6,6 +6,9 @@
 #   make              debug build into build/
 #   make RELEASE=1    optimised build into build/
 #   make ASAN=1       AddressSanitizer build into build-asan/
+#   make STUBGL=1     engines linked against a no-op GL/GLX/Xlib (sim/stubgl.c)
+#                     for headless fuzzing, into build-stub/ (with ASAN=1:
+#                     build-stub-asan/)
 #
 #   make test         golden demo tests against build/glquake.glx
 #   make test-asan    golden demo tests against an ASan build
@@ -14,11 +17,8 @@
 CC      ?= gcc
 ARCHFLAGS := -m32
 LDFLAGS   := -no-pie
-ifdef ASAN
-BUILD   := build-asan
-else
-BUILD   := build
-endif
+# build/, build-asan/, build-stub/ or build-stub-asan/
+BUILD   := build$(if $(STUBGL),-stub)$(if $(ASAN),-asan)
 
 COMMON_CFLAGS := $(ARCHFLAGS) -Dstricmp=strcasecmp -fcommon -fno-strict-aliasing \
 	-std=gnu89 -w -MMD -MP -Isim
@@ -34,7 +34,11 @@ LDFLAGS += $(SANFLAGS)
 endif
 
 LDLIBS_BASE := -lm
+ifdef STUBGL
+LDLIBS_GLX  := -ldl	# stubgl.o is a prerequisite of the GL binaries
+else
 LDLIBS_GLX  := -lGL -lX11 -lXext -ldl
+endif
 
 TARGETS := $(BUILD)/glquake.glx $(BUILD)/qwsv $(BUILD)/glqwcl.glx
 
@@ -116,7 +120,7 @@ $(BUILD)/nq-gl/%.o: $(NQ)/%.s
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_CFLAGS) -DELF -x assembler-with-cpp -c $< -o $@
 
-$(BUILD)/glquake.glx: $(NQ_GL_OBJS)
+$(BUILD)/glquake.glx: $(NQ_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)
 
 ###########################################################################
@@ -160,5 +164,5 @@ $(BUILD)/qw-gl/%.o: $(QWC)/%.s
 
 $(BUILD)/qwsv: $(QWSV_OBJS)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_BASE)
-$(BUILD)/glqwcl.glx: $(QWCL_GL_OBJS)
+$(BUILD)/glqwcl.glx: $(QWCL_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)

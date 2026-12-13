@@ -302,7 +302,10 @@ void World::ReportEngineEnd(int i)
 		Fail(i, "crash", how + "\n" + tail, "");
 		return;
 	case EngineState::kHung:
-		Fail(i, "hang", "no reply within the timeout\n" + tail, "hang:" + name);
+		Fail(i, "hang", "no reply within the timeout\n" + tail,
+		     tail.find("AddressSanitizer") != std::string::npos
+		         ? "hang:" + FailureSignature("hang", tail).substr(5)
+		         : "hang:" + std::string(ProgramName(scenario_.processes[i].program)));
 		return;
 	default:
 		SIM_ASSERT(false);

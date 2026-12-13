@@ -70,5 +70,9 @@ void Sys_HighFPPrecision (void);
 void Sys_SetFPCW (void);
 
 void Sim_MainLoop (void);
+void Sim_PumpInput (void);
+// Called from Sys_SendKeyEvents. Under the simulator, a second call within
+// one frame comes from a modal loop waiting for a key (SCR_ModalMessage,
+// Con_NotifyBox): it ends the frame and takes the next one's input.
 // Under the simulator (-simfd): run frames as the simulator dictates.
 // Never returns.
