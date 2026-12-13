@@ -31,17 +31,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <arpa/inet.h>
 #include <errno.h>
 
-#if defined(sun)
-#include <unistd.h>
-#endif
 
-#ifdef sun
-#include <sys/filio.h>
-#endif
 
-#ifdef NeXT
-#include <libc.h>
-#endif
 
 netadr_t	net_local_adr;
 

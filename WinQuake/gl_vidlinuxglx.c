@@ -33,9 +33,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
+#include <X11/Xatom.h>
 
-#include <X11/extensions/xf86dga.h>
-#include <X11/extensions/xf86vmode.h>
 
 #define WARP_WIDTH              320
 #define WARP_HEIGHT             200
@@ -63,20 +62,14 @@ static int   mx, my;
 static int	old_mouse_x, old_mouse_y;
 
 static cvar_t in_mouse = {"in_mouse", "1", false};
-static cvar_t in_dgamouse = {"in_dgamouse", "1", false};
 static cvar_t m_filter = {"m_filter", "0"};
 
-qboolean dgamouse = false;
-qboolean vidmode_ext = false;
 
 static int win_x, win_y;
 
 static int scr_width, scr_height;
 
-static XF86VidModeModeInfo **vidmodes;
-static int default_dotclock_vidmode;
-static int num_vidmodes;
-static qboolean vidmode_active = false;
+static Atom wm_delete_window;
 
 /*-----------------------------------------------------------------------*/
 
@@ -99,7 +92,6 @@ const char *gl_version;
 const char *gl_extensions;
 
 void (*qglColorTableEXT) (int, int, int, int, int, const void*);
-void (*qgl3DfxSetPaletteEXT) (GLuint *);
 
 static float vid_gamma = 1.0;
 
@@ -282,23 +274,9 @@ static void install_grabs(void)
 				 None,
 				 CurrentTime);
 
-	if (in_dgamouse.value) {
-		int MajorVersion, MinorVersion;
-
-		if (!XF86DGAQueryVersion(dpy, &MajorVersion, &MinorVersion)) { 
-			// unable to query, probalby not supported
-			Con_Printf( "Failed to detect XF86DGA Mouse\n" );
-			in_dgamouse.value = 0;
-		} else {
-			dgamouse = true;
-			XF86DGADirectVideo(dpy, DefaultScreen(dpy), XF86DGADirectMouse);
-			XWarpPointer(dpy, None, win, 0, 0, 0, 0, 0, 0);
-		}
-	} else {
-		XWarpPointer(dpy, None, win,
-					 0, 0, 0, 0,
-					 vid.width / 2, vid.height / 2);
-	}
+	XWarpPointer(dpy, None, win,
+				 0, 0, 0, 0,
+				 scr_width / 2, scr_height / 2);
 
 	XGrabKeyboard(dpy, win,
 				  False,
@@ -315,11 +293,6 @@ static void uninstall_grabs(void)
 	if (!dpy || !win)
 		return;
 
-	if (dgamouse) {
-		dgamouse = false;
-		XF86DGADirectVideo(dpy, DefaultScreen(dpy), 0);
-	}
-
 	XUngrabPointer(dpy, CurrentTime);
 	XUngrabKeyboard(dpy, CurrentTime);
 
@@ -335,8 +308,8 @@ static void HandleEvents(void)
 	KeySym ks;
 	int b;
 	qboolean dowarp = false;
-	int mwx = vid.width/2;
-	int mwy = vid.height/2;
+	int mwx = scr_width/2;
+	int mwy = scr_height/2;
 
 	if (!dpy)
 		return;
@@ -352,20 +325,13 @@ static void HandleEvents(void)
 
 		case MotionNotify:
 			if (mouse_active) {
-				if (dgamouse) {
-					mx += (event.xmotion.x + win_x) * 2;
-					my += (event.xmotion.y + win_y) * 2;
-				} 
-				else 
-				{
-					mx += ((int)event.xmotion.x - mwx) * 2;
-					my += ((int)event.xmotion.y - mwy) * 2;
-					mwx = event.xmotion.x;
-					mwy = event.xmotion.y;
+				mx += ((int)event.xmotion.x - mwx) * 2;
+				my += ((int)event.xmotion.y - mwy) * 2;
+				mwx = event.xmotion.x;
+				mwy = event.xmotion.y;
 
-					if (mx || my)
-						dowarp = true;
-				}
+				if (mx || my)
+					dowarp = true;
 			}
 			break;
 
@@ -404,12 +370,17 @@ static void HandleEvents(void)
 			win_x = event.xconfigure.x;
 			win_y = event.xconfigure.y;
 			break;
+
+		case ClientMessage :
+			if ((Atom)event.xclient.data.l[0] == wm_delete_window)
+				Sys_Quit ();
+			break;
 		}
 	}
 
 	if (dowarp) {
 		/* move the mouse to the window center again */
-		XWarpPointer(dpy, None, win, 0, 0, 0, 0, vid.width / 2, vid.height / 2);
+		XWarpPointer(dpy, None, win, 0, 0, 0, 0, scr_width / 2, scr_height / 2);
 	}
 
 }
@@ -448,11 +419,8 @@ void VID_Shutdown(void)
 			glXDestroyContext(dpy, ctx);
 		if (win)
 			XDestroyWindow(dpy, win);
-		if (vidmode_active)
-			XF86VidModeSwitchToMode(dpy, scrnum, vidmodes[0]);
 		XCloseDisplay(dpy);
 	}
-	vidmode_active = false;
 	dpy = NULL;
 	win = 0;
 	ctx = NULL;
@@ -649,32 +617,14 @@ void VID_Init8bitPalette(void)
 		return;
 	}
 
-	if (strstr(gl_extensions, "3DFX_set_global_palette") &&
-		(qgl3DfxSetPaletteEXT = dlsym(prjobj, "gl3DfxSetPaletteEXT")) != NULL) {
-		GLubyte table[256][4];
-		char *oldpal;
-
-		Con_SafePrintf("8-bit GL extensions enabled.\n");
-		glEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
-		oldpal = (char *) d_8to24table; //d_8to24table3dfx;
-		for (i=0;i<256;i++) {
-			table[i][2] = *oldpal++;
-			table[i][1] = *oldpal++;
-			table[i][0] = *oldpal++;
-			table[i][3] = 255;
-			oldpal++;
-		}
-		qgl3DfxSetPaletteEXT((GLuint *)table);
-		is8bit = true;
-
-	} else if (strstr(gl_extensions, "GL_EXT_shared_texture_palette") &&
+	if (strstr(gl_extensions, "GL_EXT_shared_texture_palette") &&
 		(qglColorTableEXT = dlsym(prjobj, "glColorTableEXT")) != NULL) {
 		char thePalette[256*3];
 		char *oldPalette, *newPalette;
 
 		Con_SafePrintf("8-bit GL extensions enabled.\n");
 		glEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
-		oldPalette = (char *) d_8to24table; //d_8to24table3dfx;
+		oldPalette = (char *) d_8to24table;
 		newPalette = thePalette;
 		for (i=0;i<256;i++) {
 			*newPalette++ = *oldPalette++;
@@ -696,11 +646,7 @@ static void Check_Gamma (unsigned char *pal)
 	int		i;
 
 	if ((i = COM_CheckParm("-gamma")) == 0) {
-		if ((gl_renderer && strstr(gl_renderer, "Voodoo")) ||
-			(gl_vendor && strstr(gl_vendor, "3Dfx")))
-			vid_gamma = 1;
-		else
-			vid_gamma = 0.7; // default to 0.7 on non-3dfx hardware
+		vid_gamma = 0.7;
 	} else
 		vid_gamma = Q_atof(com_argv[i+1]);
 
@@ -736,13 +682,11 @@ void VID_Init(unsigned char *palette)
 	unsigned long mask;
 	Window root;
 	XVisualInfo *visinfo;
-	qboolean fullscreen = true;
-	int MajorVersion, MinorVersion;
-	int actualWidth, actualHeight;
+	qboolean fullscreen = false;
+	XWMHints *wmhints;
 
 	Cvar_RegisterVariable (&vid_mode);
 	Cvar_RegisterVariable (&in_mouse);
-	Cvar_RegisterVariable (&in_dgamouse);
 	Cvar_RegisterVariable (&m_filter);
 	Cvar_RegisterVariable (&gl_ztrick);
 	
@@ -754,8 +698,8 @@ void VID_Init(unsigned char *palette)
 // interpret command-line params
 
 // set vid parameters
-	if ((i = COM_CheckParm("-window")) != 0)
-		fullscreen = false;
+	if ((i = COM_CheckParm("-fullscreen")) != 0)
+		fullscreen = true;
 
 	if ((i = COM_CheckParm("-width")) != 0)
 		width = atoi(com_argv[i+1]);
@@ -789,58 +733,19 @@ void VID_Init(unsigned char *palette)
 	scrnum = DefaultScreen(dpy);
 	root = RootWindow(dpy, scrnum);
 
-	// Get video mode list
-	MajorVersion = MinorVersion = 0;
-	if (!XF86VidModeQueryVersion(dpy, &MajorVersion, &MinorVersion)) { 
-		vidmode_ext = false;
-	} else {
-		Con_Printf("Using XFree86-VidModeExtension Version %d.%d\n", MajorVersion, MinorVersion);
-		vidmode_ext = true;
-	}
-
 	visinfo = glXChooseVisual(dpy, scrnum, attrib);
 	if (!visinfo) {
 		fprintf(stderr, "qkHack: Error couldn't get an RGB, Double-buffered, Depth visual\n");
 		exit(1);
 	}
 
-	if (vidmode_ext) {
-		int best_fit, best_dist, dist, x, y;
-		
-		XF86VidModeGetAllModeLines(dpy, scrnum, &num_vidmodes, &vidmodes);
-
-		// Are we going fullscreen?  If so, let's change video mode
-		if (fullscreen) {
-			best_dist = 9999999;
-			best_fit = -1;
-
-			for (i = 0; i < num_vidmodes; i++) {
-				if (width > vidmodes[i]->hdisplay ||
-					height > vidmodes[i]->vdisplay)
-					continue;
-
-				x = width - vidmodes[i]->hdisplay;
-				y = height - vidmodes[i]->vdisplay;
-				dist = (x * x) + (y * y);
-				if (dist < best_dist) {
-					best_dist = dist;
-					best_fit = i;
-				}
-			}
-
-			if (best_fit != -1) {
-				actualWidth = vidmodes[best_fit]->hdisplay;
-				actualHeight = vidmodes[best_fit]->vdisplay;
-
-				// change to the mode
-				XF86VidModeSwitchToMode(dpy, scrnum, vidmodes[best_fit]);
-				vidmode_active = true;
-
-				// Move the viewport to top left
-				XF86VidModeSetViewPort(dpy, scrnum, 0, 0);
-			} else
-				fullscreen = 0;
-		}
+	// Fullscreen is requested from the window manager (EWMH) at the
+	// display's native resolution, unless a size was given explicitly.
+	if (fullscreen) {
+		if (!COM_CheckParm("-width"))
+			width = DisplayWidth(dpy, scrnum);
+		if (!COM_CheckParm("-height"))
+			height = DisplayHeight(dpy, scrnum);
 	}
 
 	/* window attributes */
@@ -848,28 +753,34 @@ void VID_Init(unsigned char *palette)
 	attr.border_pixel = 0;
 	attr.colormap = XCreateColormap(dpy, root, visinfo->visual, AllocNone);
 	attr.event_mask = X_MASK;
-	if (vidmode_active) {
-		mask = CWBackPixel | CWColormap | CWSaveUnder | CWBackingStore | 
-			CWEventMask | CWOverrideRedirect;
-		attr.override_redirect = True;
-		attr.backing_store = NotUseful;
-		attr.save_under = False;
-	} else
-		mask = CWBackPixel | CWBorderPixel | CWColormap | CWEventMask;
+	mask = CWBackPixel | CWBorderPixel | CWColormap | CWEventMask;
 
 	win = XCreateWindow(dpy, root, 0, 0, width, height,
 						0, visinfo->depth, InputOutput,
 						visinfo->visual, mask, &attr);
-	XMapWindow(dpy, win);
 
-	if (vidmode_active) {
-		XMoveWindow(dpy, win, 0, 0);
-		XRaiseWindow(dpy, win);
-		XWarpPointer(dpy, None, win, 0, 0, 0, 0, 0, 0);
-		XFlush(dpy);
-		// Move the viewport to top left
-		XF86VidModeSetViewPort(dpy, scrnum, 0, 0);
+	XStoreName(dpy, win, "Quake");
+
+	// Ask the window manager for keyboard focus.
+	wmhints = XAllocWMHints();
+	if (wmhints) {
+		wmhints->flags = InputHint;
+		wmhints->input = True;
+		XSetWMHints(dpy, win, wmhints);
+		XFree(wmhints);
 	}
+
+	wm_delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+	XSetWMProtocols(dpy, win, &wm_delete_window, 1);
+
+	if (fullscreen) {
+		Atom wm_state = XInternAtom(dpy, "_NET_WM_STATE", False);
+		Atom wm_fullscreen = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
+		XChangeProperty(dpy, win, wm_state, XA_ATOM, 32, PropModeReplace,
+						(unsigned char *)&wm_fullscreen, 1);
+	}
+
+	XMapWindow(dpy, win);
 
 	XFlush(dpy);
 
@@ -899,7 +810,7 @@ void VID_Init(unsigned char *palette)
 
 	VID_SetPalette(palette);
 
-	// Check for 3DFX Extensions and initialize them.
+	// Check for 8-bit paletted texture extensions and initialize them.
 	VID_Init8bitPalette();
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
@@ -919,6 +830,7 @@ void Force_CenterView_f (void)
 
 void IN_Init(void)
 {
+	mouse_avail = !COM_CheckParm ("-nomouse");
 }
 
 void IN_Shutdown(void)
@@ -935,7 +847,7 @@ void IN_Commands (void)
 	if (!dpy || !win)
 		return;
 
-	if (vidmode_active || key_dest == key_game)
+	if (key_dest == key_game)
 		IN_ActivateMouse();
 	else
 		IN_DeactivateMouse ();

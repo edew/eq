@@ -20,18 +20,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <sys/types.h>
 #include "qwsvdef.h"
 
-#ifdef NeXT
-#include <libc.h>
-#endif
 
-#if defined(__linux__) || defined(sun)
 #include <sys/stat.h>
 #include <unistd.h>
 #include <sys/time.h>
 #include <errno.h>
-#else
-#include <sys/dir.h>
-#endif
 
 cvar_t	sys_nostdout = {"sys_nostdout","0"};
 cvar_t	sys_extrasleep = {"sys_extrasleep","0"};
@@ -112,7 +105,7 @@ void Sys_Error (char *error, ...)
 	char		string[1024];
 	
 	va_start (argptr,error);
-	vsprintf (string,error,argptr);
+	vsnprintf (string, sizeof(string),error,argptr);
 	va_end (argptr);
 	printf ("Fatal error: %s\n",string);
 	
@@ -131,7 +124,7 @@ void Sys_Printf (char *fmt, ...)
 	unsigned char		*p;
 
 	va_start (argptr,fmt);
-	vsprintf (text,fmt,argptr);
+	vsnprintf (text, sizeof(text),fmt,argptr);
 	va_end (argptr);
 
 	if (strlen(text) > sizeof(text))

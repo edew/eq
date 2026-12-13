@@ -32,9 +32,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
 
-#ifdef USE_DGA
-#include <X11/extensions/xf86dga.h>
-#endif
 
 
 #define WARP_WIDTH              320
@@ -239,14 +236,9 @@ static void install_grabs(void)
 				 None,
 				 CurrentTime);
 
-#ifdef USE_DGA
-	XF86DGADirectVideo(dpy, DefaultScreen(dpy), XF86DGADirectMouse);
-	dgamouse = 1;
-#else
 	XWarpPointer(dpy, None, win,
 				 0, 0, 0, 0,
 				 vid.width / 2, vid.height / 2);
-#endif
 
 	XGrabKeyboard(dpy, win,
 				  False,
@@ -258,10 +250,6 @@ static void install_grabs(void)
 
 static void uninstall_grabs(void)
 {
-#ifdef USE_DGA
-	XF86DGADirectVideo(dpy, DefaultScreen(dpy), 0);
-	dgamouse = 0;
-#endif
 
 	XUngrabPointer(dpy, CurrentTime);
 	XUngrabKeyboard(dpy, CurrentTime);
@@ -286,12 +274,6 @@ static void GetEvent(void)
 		break;
 
 	case MotionNotify:
-#ifdef USE_DGA
-		if (dgamouse && _windowed_mouse.value) {
-			mouse_x = event.xmotion.x_root;
-			mouse_y = event.xmotion.y_root;
-		} else
-#endif
 		{
 			if (_windowed_mouse.value) {
 				mouse_x = (float) ((int)event.xmotion.x - (int)(vid.width/2));
@@ -530,59 +512,6 @@ qboolean VID_Is8bit(void)
 	return is8bit;
 }
 
-#ifdef GL_EXT_SHARED
-void VID_Init8bitPalette() 
-{
-	// Check for 8bit Extensions and initialize them.
-	int i;
-	char thePalette[256*3];
-	char *oldPalette, *newPalette;
-
-	if (strstr(gl_extensions, "GL_EXT_shared_texture_palette") == NULL)
-		return;
-
-	Con_SafePrintf("8-bit GL extensions enabled.\n");
-	glEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
-	oldPalette = (char *) d_8to24table; //d_8to24table3dfx;
-	newPalette = thePalette;
-	for (i=0;i<256;i++) {
-		*newPalette++ = *oldPalette++;
-		*newPalette++ = *oldPalette++;
-		*newPalette++ = *oldPalette++;
-		oldPalette++;
-	}
-	glColorTableEXT(GL_SHARED_TEXTURE_PALETTE_EXT, GL_RGB, 256, GL_RGB, GL_UNSIGNED_BYTE, (void *) thePalette);
-	is8bit = true;
-}
-
-#else
-extern void gl3DfxSetPaletteEXT(GLuint *pal);
-
-void VID_Init8bitPalette(void) 
-{
-	// Check for 8bit Extensions and initialize them.
-	int i;
-	GLubyte table[256][4];
-	char *oldpal;
-
-	if (strstr(gl_extensions, "3DFX_set_global_palette") == NULL)
-		return;
-
-	Con_SafePrintf("8-bit GL extensions enabled.\n");
-	glEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
-	oldpal = (char *) d_8to24table; //d_8to24table3dfx;
-	for (i=0;i<256;i++) {
-		table[i][2] = *oldpal++;
-		table[i][1] = *oldpal++;
-		table[i][0] = *oldpal++;
-		table[i][3] = 255;
-		oldpal++;
-	}
-	gl3DfxSetPaletteEXT((GLuint *)table);
-	is8bit = true;
-}
-#endif
-
 void VID_Init(unsigned char *palette)
 {
 	int i;
@@ -695,8 +624,6 @@ void VID_Init(unsigned char *palette)
 
 	VID_SetPalette(palette);
 
-	// Check for 3DFX Extensions and initialize them.
-	VID_Init8bitPalette();
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
 
