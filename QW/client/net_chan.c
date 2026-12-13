@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "quakedef.h"
+#include "simlink.h"
 
 
 #define	PACKET_HEADER	8
@@ -89,6 +90,8 @@ void Netchan_Init (void)
 
 	// pick a port value that should be nice and random
 	port = ((int)(getpid()+getuid()*1000) * time(NULL)) & 0xffff;
+	if (sim_active)	// deterministic, and distinct per simulated host
+		port = (sim_local_addr.ip[3] << 8 | sim_local_addr.port) & 0xffff;
 
 	Cvar_RegisterVariable (&showpackets);
 	Cvar_RegisterVariable (&showdrop);

@@ -32,3 +32,5 @@ void IN_Move (usercmd_t *cmd);
 void IN_ModeChanged (void);
 // called whenever screen dimensions change
 
+void IN_SimMouse (int dx, int dy);
+// mouse movement supplied by the simulator

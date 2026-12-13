@@ -57,6 +57,10 @@ void Sys_Quit (void);
 double Sys_FloatTime (void);
 
 extern double sys_fixedframetime;
+
+void Sim_MainLoop (void);
+// Under the simulator (-simfd): run frames as the simulator dictates.
+// Never returns.
 // When non-zero (-fixedfps N), time is virtual: every host frame advances
 // the clock by exactly this many seconds, so runs are deterministic.
 

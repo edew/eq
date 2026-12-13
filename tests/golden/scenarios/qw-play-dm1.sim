@@ -1,0 +1,37 @@
+# Two players on dm1: both join, run around, turn, jump, change weapons,
+# shoot and chat. Covers prediction, other-player interpolation, damage,
+# deaths and respawns beyond what opening a map does.
+run 14
+process sv qwsv +deathmatch 1 +fraglimit 0 +map dm1
+process c1 qwcl @frames @start=0.2 +name alice +connect {sv}
+process c2 qwcl @frames @start=0.6 +name bob +connect {sv}
+expect c1 cl_state == 4 by 5
+expect c2 cl_state == 4 by 5
+expect sv sv_clients == 2 by 5
+
+# alice: forward, turn, fire nails, jump
+at 4.0 c1 key uparrow down
+at 5.5 c1 key uparrow up
+at 5.5 c1 mouse 300 0
+at 6.0 c1 key 3 tap
+at 6.3 c1 key ctrl down
+at 8.0 c1 key ctrl up
+at 8.2 c1 key space tap
+at 8.5 c1 key leftarrow down
+at 9.5 c1 key leftarrow up
+at 10.0 c1 console say hello bob
+at 10.5 c1 key uparrow down
+at 12.0 c1 key uparrow up
+
+# bob: strafe, look around, fire the shotgun, kill himself and respawn
+at 4.2 c2 key . down
+at 5.0 c2 key . up
+at 5.2 c2 mouse -400 0
+at 5.4 c2 mouse 0 -60
+at 6.0 c2 key ctrl tap
+at 6.8 c2 key ctrl tap
+at 7.5 c2 console kill
+at 9.0 c2 key mouse1 tap
+at 9.5 c2 key downarrow down
+at 11.0 c2 key downarrow up
+at 11.5 c2 console say hi alice

@@ -1,0 +1,24 @@
+Added packfile ./id1/pak0.pak (339 files)
+Added packfile ./id1/pak1.pak (85 files)
+PackFile: ./id1/pak1.pak : gfx/pop.lmp
+Playing registered version.
+IP address 10.0.0.1:27500
+Simulated network initialized
+16.0 megabyte heap
+
+Server Version 2.40 (Build N)
+
+======== QuakeWorld Initialized ========
+PackFile: ./id1/pak1.pak : maps/dm4.bsp
+FindFile: ./qw/qwprogs.dat
+PackFile: ./id1/pak1.pak : maps/dm4.bsp
+Building PHS...
+Average leafs visible / hearable / total: 79 / 210 / 399
+PackFile: ./id1/pak0.pak : progs/player.mdl
+PackFile: ./id1/pak0.pak : progs/eyes.mdl
+FindFile: can't find server.cfg
+couldn't exec server.cfg
+Updated needpass.
+FindFile: can't find skins/base.pcx
+Couldn't download skins/base.pcx to golden
+golden entered the game

@@ -18,6 +18,7 @@
 #include <errno.h>
 
 #include "quakedef.h"
+#include "simlink.h"
 
 qboolean			isDedicated;
 
@@ -96,6 +97,22 @@ void Sys_Printf (char *fmt, ...)
 	if (strlen(text) > sizeof(text))
 		Sys_Error("memory overwrite in Sys_Printf");
 
+	if (sim_active) {
+		char	out[sizeof(text) * 4];
+		int		n = 0;
+
+		for (p = (unsigned char *)text; *p; p++) {
+			*p &= 0x7f;
+			if ((*p > 128 || *p < 32) && *p != 10 && *p != 13 && *p != 9)
+				n += sprintf(out + n, "[%02x]", *p);
+			else
+				out[n++] = *p;
+		}
+		out[n] = 0;
+		Sim_Log(out);
+		return;
+	}
+
     if (nostdout)
         return;
 
@@ -118,6 +135,10 @@ static char end2[] =
 void Sys_Quit (void)
 {
 	Host_Shutdown();
+	if (sim_active) {
+		Sim_Exit(SIM_EXIT_QUIT, 0, "");
+		exit(0);
+	}
     fcntl (0, F_SETFL, fcntl (0, F_GETFL, 0) & ~FNDELAY);
 #if 0
 	if (registered.value)
@@ -148,6 +169,8 @@ void Sys_Error (char *error, ...)
     vsnprintf (string, sizeof(string),error,argptr);
     va_end (argptr);
 	fprintf(stderr, "Error: %s\n", string);
+	if (sim_active)
+		Sim_Exit(SIM_EXIT_SYS_ERROR, 1, string);
 
 	Host_Shutdown ();
 	exit (1);
@@ -287,6 +310,9 @@ double Sys_FloatTime (void)
     struct timezone tzp; 
     static int      secbase; 
 
+	if (sim_active)
+		return Sim_Time();
+
 	if (sys_fixedframetime)
 	{
 		// Advance a little on every call so busy-wait timeouts still
@@ -378,6 +404,7 @@ int main (int c, char **v)
 
 	memset(&parms, 0, sizeof(parms));
 
+	Sim_Init(c, v);
 	COM_InitArgv(c, v);
 	parms.argc = com_argc;
 	parms.argv = com_argv;
@@ -412,10 +439,13 @@ int main (int c, char **v)
 
 	if (COM_CheckParm("-nostdout"))
 		nostdout = 1;
-	else {
+	else if (!sim_active) {
 		fcntl(0, F_SETFL, fcntl (0, F_GETFL, 0) | FNDELAY);
 		printf ("Linux Quake -- Version %0.3f\n", LINUX_VERSION);
 	}
+
+    if (sim_active)
+        Sim_MainLoop ();	// never returns
 
     oldtime = Sys_FloatTime () - 0.1;
     while (1)

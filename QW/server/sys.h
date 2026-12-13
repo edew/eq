@@ -33,3 +33,7 @@ void Sys_Quit (void);
 double Sys_DoubleTime (void);
 char *Sys_ConsoleInput (void);
 void Sys_Init (void);
+
+void Sim_MainLoop (void);
+// Under the simulator (-simfd): run frames as the simulator dictates.
+// Never returns.

@@ -69,3 +69,6 @@ void Sys_LowFPPrecision (void);
 void Sys_HighFPPrecision (void);
 void Sys_SetFPCW (void);
 
+void Sim_MainLoop (void);
+// Under the simulator (-simfd): run frames as the simulator dictates.
+// Never returns.

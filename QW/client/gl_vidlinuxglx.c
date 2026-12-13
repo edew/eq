@@ -26,6 +26,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <signal.h>
 
 #include "quakedef.h"
+#include "framecap.h"
+#include "simlink.h"
 
 #include <GL/glx.h>
 
@@ -267,6 +269,10 @@ static void GetEvent(void)
 
 	XNextEvent(dpy, &event);
 
+	// under the simulator, input comes only from the simulator
+	if (sim_active && event.type >= KeyPress && event.type <= MotionNotify)
+		return;
+
 	switch (event.type) {
 	case KeyPress:
 	case KeyRelease:
@@ -329,6 +335,7 @@ static void GetEvent(void)
 
 void VID_Shutdown(void)
 {
+	FrameCap_Shutdown();
 	if (!ctx)
 		return;
 
@@ -503,6 +510,7 @@ void GL_BeginRendering (int *x, int *y, int *width, int *height)
 
 void GL_EndRendering (void)
 {
+	FrameCap_Capture(host_framecount);
 	glFlush();
 	glXSwapBuffers(dpy, win);
 }
@@ -624,6 +632,7 @@ void VID_Init(unsigned char *palette)
 
 	VID_SetPalette(palette);
 
+	FrameCap_Init(com_argc, com_argv, width, height);
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
 
@@ -665,6 +674,13 @@ void IN_Commands (void)
 IN_Move
 ===========
 */
+// Mouse movement supplied by the simulator.
+void IN_SimMouse (int dx, int dy)
+{
+	mouse_x += dx;
+	mouse_y += dy;
+}
+
 void IN_MouseMove (usercmd_t *cmd)
 {
 	if (m_filter.value)

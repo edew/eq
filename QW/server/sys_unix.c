@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include <sys/types.h>
 #include "qwsvdef.h"
+#include "simlink.h"
 
 
 #include <sys/stat.h>
@@ -83,6 +84,9 @@ double Sys_DoubleTime (void)
 	struct timezone tzp;
 	static int		secbase;
 
+	if (sim_active)
+		return Sim_Time();
+
 	gettimeofday(&tp, &tzp);
 	
 	if (!secbase)
@@ -108,6 +112,8 @@ void Sys_Error (char *error, ...)
 	vsnprintf (string, sizeof(string),error,argptr);
 	va_end (argptr);
 	printf ("Fatal error: %s\n",string);
+	if (sim_active)
+		Sim_Exit (SIM_EXIT_SYS_ERROR, 1, string);
 	
 	exit (1);
 }
@@ -130,6 +136,22 @@ void Sys_Printf (char *fmt, ...)
 	if (strlen(text) > sizeof(text))
 		Sys_Error("memory overwrite in Sys_Printf");
 
+	if (sim_active) {
+		char	out[sizeof(text) * 4];
+		int		n = 0;
+
+		for (p = (unsigned char *)text; *p; p++) {
+			*p &= 0x7f;
+			if ((*p > 128 || *p < 32) && *p != 10 && *p != 13 && *p != 9)
+				n += sprintf(out + n, "[%02x]", *p);
+			else
+				out[n++] = *p;
+		}
+		out[n] = 0;
+		Sim_Log (out);
+		return;
+	}
+
     if (sys_nostdout.value)
         return;
 
@@ -151,6 +173,8 @@ Sys_Quit
 */
 void Sys_Quit (void)
 {
+	if (sim_active)
+		Sim_Exit (SIM_EXIT_QUIT, 0, "");
 	exit (0);		// appkit isn't running
 }
 
@@ -216,6 +240,7 @@ void main(int argc, char *argv[])
 
 	memset (&parms, 0, sizeof(parms));
 
+	Sim_Init (argc, argv);
 	COM_InitArgv (argc, argv);	
 	parms.argc = com_argc;
 	parms.argv = com_argv;
@@ -237,6 +262,9 @@ void main(int argc, char *argv[])
 */
 
 	SV_Init (&parms);
+
+	if (sim_active)
+		Sim_MainLoop ();	// never returns
 
 // run one frame immediately for first heartbeat
 	SV_Frame (0.1);		

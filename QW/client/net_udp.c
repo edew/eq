@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // net_main.c
 
 #include "quakedef.h"
+#include "simlink.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -185,6 +186,19 @@ qboolean NET_GetPacket (void)
 	struct sockaddr_in	from;
 	int		fromlen;
 
+	if (sim_active) {
+		sim_addr_t sfrom;
+
+		ret = Sim_NextPacket (&sfrom, net_message_buffer, sizeof(net_message_buffer));
+		if (ret < 0)
+			return false;
+		net_message.cursize = ret;
+		memcpy (net_from.ip, sfrom.ip, 4);
+		net_from.port = htons (sfrom.port);
+		net_from.pad = 0;
+		return true;
+	}
+
 	fromlen = sizeof(from);
 	ret = recvfrom (net_socket, net_message_buffer, sizeof(net_message_buffer), 0, (struct sockaddr *)&from, &fromlen);
 	if (ret == -1) {
@@ -208,6 +222,16 @@ void NET_SendPacket (int length, void *data, netadr_t to)
 {
 	int ret;
 	struct sockaddr_in	addr;
+
+	if (sim_active) {
+		sim_addr_t sto;
+
+		memcpy (sto.ip, to.ip, 4);
+		sto.port = ntohs (to.port);
+		sto.pad = 0;
+		Sim_SendPacket (&sto, data, length);
+		return;
+	}
 
 	NetadrToSockadr (&to, &addr);
 
@@ -278,6 +302,17 @@ NET_Init
 */
 void NET_Init (int port)
 {
+	if (sim_active) {
+		// no socket: packets go through the simulator
+		net_message.maxsize = sizeof(net_message_buffer);
+		net_message.data = net_message_buffer;
+		memcpy (net_local_adr.ip, sim_local_addr.ip, 4);
+		net_local_adr.port = htons (sim_local_addr.port);
+		Con_Printf ("IP address %s\n", NET_AdrToString (net_local_adr));
+		Con_Printf ("Simulated network initialized\n");
+		return;
+	}
+
 	//
 	// open the single socket to be used for all communications
 	//

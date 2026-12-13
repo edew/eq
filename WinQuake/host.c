@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // host.c -- coordinates spawning and killing of local servers
 
 #include "quakedef.h"
+#include "simlink.h"
 #include "r_local.h"
 
 /*
@@ -502,7 +503,7 @@ qboolean Host_FilterTime (float time)
 {
 	realtime += time;
 
-	if (!cls.timedemo && !sys_fixedframetime && realtime - oldrealtime < 1.0/72.0)
+	if (!cls.timedemo && !sys_fixedframetime && !sim_active && realtime - oldrealtime < 1.0/72.0)
 		return false;		// framerate is too high
 
 	host_frametime = realtime - oldrealtime;

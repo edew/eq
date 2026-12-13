@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <errno.h>
 
 #include "quakedef.h"
+#include "simlink.h"
 
 int noconinput = 0;
 int nostdout = 0;
@@ -114,6 +115,20 @@ void Sys_Printf (char *fmt, ...)
 	if (strlen(text) > sizeof(text))
 		Sys_Error("memory overwrite in Sys_Printf");
 
+	if (sim_active) {
+		char	out[sizeof(text) * 4];
+		int		n = 0;
+
+		for (p = (unsigned char *)text; *p; p++)
+			if ((*p > 128 || *p < 32) && *p != 10 && *p != 13 && *p != 9)
+				n += sprintf(out + n, "[%02x]", *p);
+			else
+				out[n++] = *p;
+		out[n] = 0;
+		Sim_Log(out);
+		return;
+	}
+
     if (nostdout)
         return;
 
@@ -127,6 +142,10 @@ void Sys_Printf (char *fmt, ...)
 void Sys_Quit (void)
 {
 	Host_Shutdown();
+	if (sim_active) {
+		Sim_Exit(SIM_EXIT_QUIT, 0, "");
+		exit(0);
+	}
     fcntl (0, F_SETFL, fcntl (0, F_GETFL, 0) & ~FNDELAY);
 	exit(0);
 }
@@ -150,6 +169,8 @@ void Sys_Error (char *error, ...)
     vsnprintf (string, sizeof(string),error,argptr);
     va_end (argptr);
 	fprintf(stderr, "Error: %s\n", string);
+	if (sim_active)
+		Sim_Exit(SIM_EXIT_SYS_ERROR, 1, string);
 
 	Host_Shutdown ();
 	exit (1);
@@ -285,7 +306,10 @@ double Sys_DoubleTime (void)
     struct timeval tp;
     struct timezone tzp; 
     static int      secbase; 
-    
+
+    if (sim_active)
+        return Sim_Time();
+
     gettimeofday(&tp, &tzp);  
 
     if (!secbase)
@@ -362,6 +386,7 @@ int main (int c, char **v)
 
 	memset(&parms, 0, sizeof(parms));
 
+	Sim_Init(c, v);
 	COM_InitArgv(c, v);
 	parms.argc = com_argc;
 	parms.argv = com_argv;
@@ -377,7 +402,7 @@ int main (int c, char **v)
 // caching is disabled by default, use -cachedir to enable
 //	parms.cachedir = cachedir;
 
-	noconinput = COM_CheckParm("-noconinput");
+	noconinput = COM_CheckParm("-noconinput") || sim_active;
 	if (!noconinput)
 		fcntl(0, F_SETFL, fcntl (0, F_GETFL, 0) | FNDELAY);
 
@@ -387,6 +412,9 @@ int main (int c, char **v)
 	Sys_Init();
 
     Host_Init(&parms);
+
+    if (sim_active)
+        Sim_MainLoop ();	// never returns
 
     oldtime = Sys_DoubleTime ();
     while (1)
