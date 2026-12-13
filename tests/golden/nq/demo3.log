@@ -1,0 +1,241 @@
+Added packfile ./id1/pak0.pak (339 files)
+Added packfile ./id1/pak1.pak (85 files)
+PackFile: ./id1/pak1.pak : gfx/pop.lmp
+Playing registered version.
+PackFile: ./id1/pak0.pak : gfx.wad
+Console initialized.
+UDP Initialized
+16.0 megabyte heap
+PackFile: ./id1/pak0.pak : gfx/palette.lmp
+PackFile: ./id1/pak0.pak : gfx/colormap.lmp
+GL_VENDOR: Mesa
+GL_RENDERER: llvmpipe (LLVM 22.1.2, 256 bits)
+GL_VERSION: 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+GL_EXTENSIONS: GL_ARB_multisample GL_EXT_abgr GL_EXT_bgra GL_EXT_blend_color GL_EXT_blend_minmax GL_EXT_blend_subtract GL_EXT_copy_texture GL_EXT_subtexture GL_EXT_texture_object GL_EXT_vertex_array GL_EXT_compiled_vertex_array GL_EXT_texture GL_EXT_texture3D GL_IBM_rasterpos_clip GL_ARB_point_parameters GL_EXT_draw_range_elements GL_EXT_packed_pixels GL_EXT_point_parameters GL_EXT_rescale_normal GL_EXT_separate_specular_color GL_EXT_texture_edge_clamp GL_SGIS_generate_mipmap GL_SGIS_texture_border_clamp GL_SGIS_texture_edge_clamp GL_SGIS_texture_lod GL_ARB_framebuffer_sRGB GL_ARB_multitexture GL_EXT_framebuffer_sRGB GL_IBM_multimode_draw_arrays GL_IBM_texture_mirrored_repeat GL_3DFX_texture_compression_FXT1 GL_ARB_texture_cube_map GL_ARB_texture_env_add GL_ARB_transpose_matrix GL_EXT_blend_func_separate GL_EXT_fog_coord GL_EXT_multi_draw_arrays GL_EXT_secondary_color GL_EXT_texture_env_add GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_INGR_blend_func_separate GL_NV_blend_square GL_NV_light_maVideo mode 320x240 initialized.
+PackFile: ./id1/pak0.pak : gfx/conback.lmp
+
+Sound Initialization
+========Quake Initialized=========
+Linux Quake -- Version 1.300
+PackFile: ./id1/pak0.pak : quake.rc
+execing quake.rc
+PackFile: ./id1/pak0.pak : default.cfg
+execing default.cfg
+Unknown command "volume"
+FindFile: can't find config.cfg
+couldn't exec config.cfg
+FindFile: can't find autoexec.cfg
+couldn't exec autoexec.cfg
+Playing demo from demo3.dem.
+PackFile: ./id1/pak0.pak : demo3.dem
+3 demo(s) in loop
+Serverinfo packet received.
+Clearing memory
+
+
+[1d][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1e][1f]
+
+[02]The Door To Chthon
+PackFile: ./id1/pak0.pak : maps/e1m6.bsp
+PackFile: ./id1/pak0.pak : progs/player.mdl
+FindFile: can't find glquake/player.ms2
+meshing progs/player.mdl...
+408 tri 628 vert 1367 cmd
+PackFile: ./id1/pak0.pak : progs/eyes.mdl
+FindFile: can't find glquake/eyes.ms2
+meshing progs/eyes.mdl...
+ 16 tri  24 vert  53 cmd
+PackFile: ./id1/pak0.pak : progs/h_player.mdl
+FindFile: can't find glquake/h_player.ms2
+meshing progs/h_player.mdl...
+ 40 tri  64 vert 141 cmd
+PackFile: ./id1/pak0.pak : progs/gib1.mdl
+FindFile: can't find glquake/gib1.ms2
+meshing progs/gib1.mdl...
+ 28 tri  46 vert 102 cmd
+PackFile: ./id1/pak0.pak : progs/gib2.mdl
+FindFile: can't find glquake/gib2.ms2
+meshing progs/gib2.mdl...
+ 82 tri 138 vert 305 cmd
+PackFile: ./id1/pak0.pak : progs/gib3.mdl
+FindFile: can't find glquake/gib3.ms2
+meshing progs/gib3.mdl...
+ 20 tri  32 vert  71 cmd
+PackFile: ./id1/pak0.pak : progs/s_bubble.spr
+PackFile: ./id1/pak0.pak : progs/s_explod.spr
+PackFile: ./id1/pak0.pak : progs/v_axe.mdl
+FindFile: can't find glquake/v_axe.ms2
+meshing progs/v_axe.mdl...
+184 tri 288 vert 629 cmd
+PackFile: ./id1/pak0.pak : progs/v_shot.mdl
+FindFile: can't find glquake/v_shot.ms2
+meshing progs/v_shot.mdl...
+128 tri 190 vert 412 cmd
+PackFile: ./id1/pak0.pak : progs/v_nail.mdl
+FindFile: can't find glquake/v_nail.ms2
+meshing progs/v_nail.mdl...
+188 tri 312 vert 687 cmd
+PackFile: ./id1/pak0.pak : progs/v_rock.mdl
+FindFile: can't find glquake/v_rock.ms2
+meshing progs/v_rock.mdl...
+ 54 tri  86 vert 189 cmd
+PackFile: ./id1/pak0.pak : progs/v_shot2.mdl
+FindFile: can't find glquake/v_shot2.ms2
+meshing progs/v_shot2.mdl...
+152 tri 250 vert 550 cmd
+PackFile: ./id1/pak0.pak : progs/v_nail2.mdl
+FindFile: can't find glquake/v_nail2.ms2
+meshing progs/v_nail2.mdl...
+190 tri 302 vert 661 cmd
+PackFile: ./id1/pak0.pak : progs/v_rock2.mdl
+FindFile: can't find glquake/v_rock2.ms2
+meshing progs/v_rock2.mdl...
+124 tri 204 vert 449 cmd
+PackFile: ./id1/pak0.pak : progs/bolt.mdl
+FindFile: can't find glquake/bolt.ms2
+meshing progs/bolt.mdl...
+ 26 tri  52 vert 118 cmd
+PackFile: ./id1/pak0.pak : progs/bolt2.mdl
+FindFile: can't find glquake/bolt2.ms2
+meshing progs/bolt2.mdl...
+ 26 tri  40 vert  88 cmd
+PackFile: ./id1/pak0.pak : progs/bolt3.mdl
+FindFile: can't find glquake/bolt3.ms2
+meshing progs/bolt3.mdl...
+ 26 tri  40 vert  88 cmd
+PackFile: ./id1/pak0.pak : progs/lavaball.mdl
+FindFile: can't find glquake/lavaball.ms2
+meshing progs/lavaball.mdl...
+ 20 tri  32 vert  71 cmd
+PackFile: ./id1/pak0.pak : progs/missile.mdl
+FindFile: can't find glquake/missile.ms2
+meshing progs/missile.mdl...
+ 58 tri 100 vert 222 cmd
+PackFile: ./id1/pak0.pak : progs/grenade.mdl
+FindFile: can't find glquake/grenade.ms2
+meshing progs/grenade.mdl...
+ 14 tri  24 vert  54 cmd
+PackFile: ./id1/pak0.pak : progs/spike.mdl
+FindFile: can't find glquake/spike.ms2
+meshing progs/spike.mdl...
+  4 tri   8 vert  19 cmd
+PackFile: ./id1/pak0.pak : progs/s_spike.mdl
+FindFile: can't find glquake/s_spike.ms2
+meshing progs/s_spike.mdl...
+  4 tri   8 vert  19 cmd
+PackFile: ./id1/pak0.pak : progs/backpack.mdl
+FindFile: can't find glquake/backpack.ms2
+meshing progs/backpack.mdl...
+110 tri 160 vert 346 cmd
+PackFile: ./id1/pak0.pak : progs/zom_gib.mdl
+FindFile: can't find glquake/zom_gib.ms2
+meshing progs/zom_gib.mdl...
+ 20 tri  32 vert  71 cmd
+PackFile: ./id1/pak0.pak : progs/v_light.mdl
+FindFile: can't find glquake/v_light.ms2
+meshing progs/v_light.mdl...
+172 tri 282 vert 620 cmd
+PackFile: ./id1/pak0.pak : progs/flame2.mdl
+FindFile: can't find glquake/flame2.ms2
+meshing progs/flame2.mdl...
+ 86 tri 140 vert 308 cmd
+PackFile: ./id1/pak0.pak : progs/m_g_key.mdl
+FindFile: can't find glquake/m_g_key.ms2
+meshing progs/m_g_key.mdl...
+ 92 tri 162 vert 360 cmd
+PackFile: ./id1/pak0.pak : progs/m_s_key.mdl
+FindFile: can't find glquake/m_s_key.ms2
+meshing progs/m_s_key.mdl...
+ 92 tri 162 vert 360 cmd
+PackFile: ./id1/pak0.pak : progs/ogre.mdl
+FindFile: can't find glquake/ogre.ms2
+meshing progs/ogre.mdl...
+326 tri 488 vert 1058 cmd
+PackFile: ./id1/pak0.pak : progs/h_ogre.mdl
+FindFile: can't find glquake/h_ogre.ms2
+meshing progs/h_ogre.mdl...
+ 32 tri  56 vert 125 cmd
+PackFile: ./id1/pak0.pak : progs/g_nail2.mdl
+FindFile: can't find glquake/g_nail2.ms2
+meshing progs/g_nail2.mdl...
+248 tri 398 vert 872 cmd
+PackFile: ./id1/pak0.pak : maps/b_bh25.bsp
+PackFile: ./id1/pak0.pak : maps/b_bh100.bsp
+PackFile: ./id1/pak0.pak : progs/zombie.mdl
+FindFile: can't find glquake/zombie.ms2
+meshing progs/zombie.mdl...
+347 tri 559 vert 1225 cmd
+PackFile: ./id1/pak0.pak : progs/h_zombie.mdl
+FindFile: can't find glquake/h_zombie.ms2
+meshing progs/h_zombie.mdl...
+ 49 tri  73 vert 159 cmd
+PackFile: ./id1/pak0.pak : maps/b_shell0.bsp
+PackFile: ./id1/pak0.pak : maps/b_rock0.bsp
+PackFile: ./id1/pak0.pak : maps/b_rock1.bsp
+PackFile: ./id1/pak0.pak : maps/b_nail1.bsp
+PackFile: ./id1/pak0.pak : progs/wizard.mdl
+FindFile: can't find glquake/wizard.ms2
+meshing progs/wizard.mdl...
+157 tri 243 vert 530 cmd
+PackFile: ./id1/pak0.pak : progs/h_wizard.mdl
+FindFile: can't find glquake/h_wizard.ms2
+meshing progs/h_wizard.mdl...
+ 28 tri  42 vert  92 cmd
+PackFile: ./id1/pak0.pak : progs/w_spike.mdl
+FindFile: can't find glquake/w_spike.ms2
+meshing progs/w_spike.mdl...
+ 88 tri 150 vert 332 cmd
+PackFile: ./id1/pak0.pak : progs/demon.mdl
+FindFile: can't find glquake/demon.ms2
+meshing progs/demon.mdl...
+275 tri 423 vert 921 cmd
+PackFile: ./id1/pak0.pak : progs/h_demon.mdl
+FindFile: can't find glquake/h_demon.ms2
+meshing progs/h_demon.mdl...
+ 78 tri 130 vert 287 cmd
+PackFile: ./id1/pak0.pak : progs/shambler.mdl
+FindFile: can't find glquake/shambler.ms2
+meshing progs/shambler.mdl...
+284 tri 434 vert 944 cmd
+PackFile: ./id1/pak0.pak : progs/s_light.mdl
+FindFile: can't find glquake/s_light.ms2
+meshing progs/s_light.mdl...
+ 52 tri  84 vert 185 cmd
+PackFile: ./id1/pak0.pak : progs/h_shams.mdl
+FindFile: can't find glquake/h_shams.ms2
+meshing progs/h_shams.mdl...
+ 56 tri  96 vert 213 cmd
+PackFile: ./id1/pak0.pak : progs/quaddama.mdl
+FindFile: can't find glquake/quaddama.ms2
+meshing progs/quaddama.mdl...
+106 tri 162 vert 353 cmd
+PackFile: ./id1/pak0.pak : progs/armor.mdl
+FindFile: can't find glquake/armor.ms2
+meshing progs/armor.mdl...
+ 82 tri 142 vert 315 cmd
+PackFile: ./id1/pak0.pak : maps/b_nail0.bsp
+PackFile: ./id1/pak0.pak : maps/b_bh10.bsp
+PackFile: ./id1/pak0.pak : progs/g_rock2.mdl
+FindFile: can't find glquake/g_rock2.ms2
+meshing progs/g_rock2.mdl...
+176 tri 292 vert 643 cmd
+CL_SignonReply: 1
+CL_SignonReply: 2
+CL_SignonReply: 3
+13.2 megabyte data cache
+CL_SignonReply: 4
+You got the shells
+You got the rockets
+You get 2 rockets  
+You receive 25 health
+You got the Rocket Launcher
+You receive 25 health
+You get 2 rockets  
+You got armor
+You got the rockets
+You receive 100 health
+You get 2 rockets  
+You got the nails
+You got the silver runekey
+Host_EndGame: Server disconnected
+

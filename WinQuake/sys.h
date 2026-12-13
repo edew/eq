@@ -56,6 +56,10 @@ void Sys_Quit (void);
 
 double Sys_FloatTime (void);
 
+extern double sys_fixedframetime;
+// When non-zero (-fixedfps N), time is virtual: every host frame advances
+// the clock by exactly this many seconds, so runs are deterministic.
+
 char *Sys_ConsoleInput (void);
 
 void Sys_Sleep (void);

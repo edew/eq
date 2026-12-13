@@ -855,23 +855,25 @@ COM_FileBase
 */
 void COM_FileBase (char *in, char *out)
 {
-	char *s, *s2;
-	
+	char *s, *s2, *start;
+
 	s = in + strlen(in) - 1;
-	
+
 	while (s != in && *s != '.')
 		s--;
-	
-	for (s2 = s ; *s2 && *s2 != '/' ; s2--)
+
+	// stop at the start of the string: a path with no '/' used to walk
+	// back off the front of it
+	for (s2 = s ; s2 != in && *s2 != '/' ; s2--)
 	;
-	
-	if (s-s2 < 2)
+	start = (*s2 == '/') ? s2 + 1 : s2;
+
+	if (s - start < 1)
 		strcpy (out,"?model?");
 	else
 	{
-		s--;
-		strncpy (out,s2+1, s-s2);
-		out[s-s2] = 0;
+		strncpy (out, start, s - start);
+		out[s - start] = 0;
 	}
 }
 

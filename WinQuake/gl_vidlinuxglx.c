@@ -317,6 +317,12 @@ static void HandleEvents(void)
 	while (XPending(dpy)) {
 		XNextEvent(dpy, &event);
 
+		// With a virtual clock (-fixedfps) the run must not depend on the
+		// outside world, so input from the X server is discarded.
+		if (sys_fixedframetime && event.type >= KeyPress &&
+				event.type <= MotionNotify)
+			continue;
+
 		switch (event.type) {
 		case KeyPress:
 		case KeyRelease:
@@ -385,6 +391,8 @@ static void HandleEvents(void)
 
 }
 
+static void VID_ShutdownFrameCapture (void);
+
 static void IN_DeactivateMouse( void ) 
 {
 	if (!mouse_avail || !dpy || !win)
@@ -411,6 +419,7 @@ static void IN_ActivateMouse( void )
 
 void VID_Shutdown(void)
 {
+	VID_ShutdownFrameCapture();
 	if (!ctx || !dpy)
 		return;
 	IN_DeactivateMouse();
@@ -595,8 +604,115 @@ void GL_BeginRendering (int *x, int *y, int *width, int *height)
 }
 
 
+/*
+Frame capture for golden tests.
+
+-framelog FILE              append one line per rendered frame:
+                            "<frame> <host_framecount> <fnv1a64 of RGB pixels>"
+-framedump DIR FIRST LAST   also write frames FIRST..LAST as DIR/NNNNNN.ppm
+*/
+static FILE *framelog_file;
+static char *framedump_dir;
+static int framedump_first, framedump_last;
+static int frame_number;
+static unsigned char *frame_pixels;
+
+static void VID_InitFrameCapture (void)
+{
+	int i;
+
+	i = COM_CheckParm("-framelog");
+	if (i && i + 1 < com_argc) {
+		framelog_file = fopen(com_argv[i+1], "w");
+		if (!framelog_file)
+			Sys_Error("couldn't open -framelog file %s", com_argv[i+1]);
+	}
+
+	i = COM_CheckParm("-framedump");
+	if (i && i + 3 < com_argc) {
+		framedump_dir = com_argv[i+1];
+		framedump_first = Q_atoi(com_argv[i+2]);
+		framedump_last = Q_atoi(com_argv[i+3]);
+	}
+
+	if (framelog_file || framedump_dir) {
+		frame_pixels = malloc(scr_width * scr_height * 3);
+		if (!frame_pixels)
+			Sys_Error("couldn't allocate frame capture buffer");
+	}
+}
+
+// FNV-1a style over 32-bit words; optimised even in debug builds because it
+// runs over every pixel of every frame.
+__attribute__((optimize("O2")))
+static unsigned long long VID_HashFrame (const unsigned char *data, int size)
+{
+	unsigned long long hash = 0xcbf29ce484222325ULL;
+	unsigned int word;
+	int i;
+
+	for (i = 0; i + 4 <= size; i += 4) {
+		memcpy(&word, data + i, 4);
+		hash ^= word;
+		hash *= 0x100000001b3ULL;
+	}
+	for ( ; i < size; i++) {
+		hash ^= data[i];
+		hash *= 0x100000001b3ULL;
+	}
+	return hash;
+}
+
+static void VID_CaptureFrame (void)
+{
+	unsigned long long hash;
+	int size, i;
+	char name[MAX_OSPATH];
+	FILE *f;
+
+	if (!frame_pixels)
+		return;
+
+	size = scr_width * scr_height * 3;
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadBuffer(GL_BACK);
+	glReadPixels(0, 0, scr_width, scr_height, GL_RGB, GL_UNSIGNED_BYTE,
+				 frame_pixels);
+
+	if (framelog_file) {
+		hash = VID_HashFrame(frame_pixels, size);
+		fprintf(framelog_file, "%d %d %016llx\n", frame_number,
+				host_framecount, hash);
+	}
+
+	if (framedump_dir && frame_number >= framedump_first &&
+			frame_number <= framedump_last) {
+		snprintf(name, sizeof(name), "%s/%06d.ppm", framedump_dir,
+				 frame_number);
+		f = fopen(name, "wb");
+		if (!f)
+			Sys_Error("couldn't write %s", name);
+		fprintf(f, "P6\n%d %d\n255\n", scr_width, scr_height);
+		// GL rows are bottom-up
+		for (i = scr_height - 1; i >= 0; i--)
+			fwrite(frame_pixels + i * scr_width * 3, 1, scr_width * 3, f);
+		fclose(f);
+	}
+
+	frame_number++;
+}
+
+static void VID_ShutdownFrameCapture (void)
+{
+	if (framelog_file) {
+		fclose(framelog_file);
+		framelog_file = NULL;
+	}
+}
+
 void GL_EndRendering (void)
 {
+	VID_CaptureFrame();
 	glFlush();
 	glXSwapBuffers(dpy, win);
 }
@@ -812,6 +928,8 @@ void VID_Init(unsigned char *palette)
 
 	// Check for 8-bit paletted texture extensions and initialize them.
 	VID_Init8bitPalette();
+
+	VID_InitFrameCapture();
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
 

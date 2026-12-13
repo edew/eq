@@ -125,6 +125,7 @@ typedef struct
 	qboolean	demorecording;
 	qboolean	demoplayback;
 	qboolean	timedemo;
+	qboolean	quitafterdemo;	// -quitafterdemo: exit when playback ends
 	int			forcetrack;			// -1 = use normal cd track
 	FILE		*demofile;
 	int			td_lastframe;		// to meter out one message a frame

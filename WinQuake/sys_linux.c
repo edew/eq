@@ -278,12 +278,23 @@ void Sys_EditFile(char *filename)
 
 }
 
+double sys_fixedframetime;
+static double sys_fixedclock;
+
 double Sys_FloatTime (void)
 {
     struct timeval tp;
     struct timezone tzp; 
     static int      secbase; 
-    
+
+	if (sys_fixedframetime)
+	{
+		// Advance a little on every call so busy-wait timeouts still
+		// expire; the call sequence is deterministic, so this is too.
+		sys_fixedclock += 1.0e-6;
+		return sys_fixedclock;
+	}
+
     gettimeofday(&tp, &tzp);  
 
     if (!secbase)
@@ -379,6 +390,17 @@ int main (int c, char **v)
 	parms.membase = malloc (parms.memsize);
 
 	parms.basedir = basedir;
+
+	j = COM_CheckParm("-fixedfps");
+	if (j && j + 1 < com_argc)
+	{
+		sys_fixedframetime = 1.0 / Q_atof(com_argv[j+1]);
+		if (sys_fixedframetime <= 0 || sys_fixedframetime > 1)
+		{
+			fprintf(stderr, "Error: bad -fixedfps value\n");
+			exit(1);
+		}
+	}
 // caching is disabled by default, use -cachedir to enable
 //	parms.cachedir = cachedir;
 
@@ -398,6 +420,13 @@ int main (int c, char **v)
     oldtime = Sys_FloatTime () - 0.1;
     while (1)
     {
+        if (sys_fixedframetime)
+        {
+            sys_fixedclock += sys_fixedframetime;
+            Host_Frame (sys_fixedframetime);
+            continue;
+        }
+
 // find time spent rendering last frame
         newtime = Sys_FloatTime ();
         time = newtime - oldtime;

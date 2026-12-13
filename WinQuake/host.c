@@ -502,7 +502,7 @@ qboolean Host_FilterTime (float time)
 {
 	realtime += time;
 
-	if (!cls.timedemo && realtime - oldrealtime < 1.0/72.0)
+	if (!cls.timedemo && !sys_fixedframetime && realtime - oldrealtime < 1.0/72.0)
 		return false;		// framerate is too high
 
 	host_frametime = realtime - oldrealtime;
@@ -639,6 +639,13 @@ void _Host_Frame (float time)
 
 	if (setjmp (host_abortserver) )
 		return;			// something bad happened, or the server disconnected
+
+	if (cls.quitafterdemo)
+	{
+		CL_Disconnect ();
+		Host_ShutdownServer (false);
+		Sys_Quit ();
+	}
 
 // keep the random time dependent
 	rand ();

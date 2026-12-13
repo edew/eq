@@ -54,6 +54,9 @@ void CL_StopPlayback (void)
 
 	if (cls.timedemo)
 		CL_FinishTimeDemo ();
+
+	if (COM_CheckParm ("-quitafterdemo"))
+		cls.quitafterdemo = true;
 }
 
 /*
