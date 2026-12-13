@@ -176,7 +176,8 @@ void Cbuf_Execute (void)
 		{
 			i++;
 			cmd_text.cursize -= i;
-			Q_memcpy (text, text+i, cmd_text.cursize);
+			// the ranges overlap: memmove, not Q_memcpy (which is memcpy here)
+			memmove (text, text+i, cmd_text.cursize);
 		}
 
 // execute the command line
