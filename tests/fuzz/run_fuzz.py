@@ -35,11 +35,15 @@ HARNESSES = ["nq_demo", "nq_sv_message", "nq_cmd", "nq_model", "nq_wad", "nq_pak
 
 TIMEOUT_SECS = 10
 
-FRAME = re.compile(r"#\d+ 0x[0-9a-f]+ in (\S+) (\S+)")
+# C++ frames carry a parameter list, "in f(char const*) /path/file.cpp:12:3":
+# the signature keeps only the function name.
+FRAME = re.compile(r"#\d+ 0x[0-9a-f]+ in ([^\s(]+)(?:\([^\n]*?\))? (\S+)")
 SKIP_FUNCS = re.compile(r"^(__asan|__interceptor|__sanitizer|__ubsan|fuzzer::|std::|"
-                        r"LLVMFuzzerTestOneInput$|Fuzz_|Call$|Do[A-Z]\w*$|Frame$|Execute$|"
+                        r"LLVMFuzzerTestOneInput$|fuzz_|nq_|qwcl_|simulator_|worker$|"
+                        r"messages?_next$|packets_play$|frame_run$|"
                         r"memcpy$|memmove$|memset$|strcpy$|strcat$|strlen$|printf_common|"
-                        r"vsnprintf$|sprintf$|abort$|raise$|_exit$|exit$|___interceptor)")
+                        r"vsnprintf$|sprintf$|abort$|raise$|_exit$|exit$|___interceptor|"
+                        r"asan_thread_start$|start_thread$|clone3?$|pthread_)")
 
 
 def signature(report):

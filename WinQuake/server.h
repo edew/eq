@@ -19,239 +19,347 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // server.h
 
-typedef struct
-{
-	int			maxclients;
-	int			maxclientslimit;
-	struct client_s	*clients;		// [maxclients]
-	int			serverflags;		// episode completion information
-	qboolean	changelevel_issued;	// cleared when at SV_SpawnServer
+#ifndef SERVER_H
+#define SERVER_H
+
+typedef struct {
+    int32_t clients_max;
+    int32_t clients_max_limit;
+    struct server_client_t *clients; // [maxclients]
+    int32_t server_flags;            // episode completion information
+    bool change_level_issued;        // cleared when at server_spawn_map
 } server_static_t;
 
 //=============================================================================
 
-typedef enum {ss_loading, ss_active} server_state_t;
+typedef enum {
+    SERVER_STATE_LOADING,
+    SERVER_STATE_ACTIVE
+} server_state_t;
 
-typedef struct
-{
-	qboolean	active;				// false if only a net client
+typedef struct {
+    bool active; // false if only a net client
 
-	qboolean	paused;
-	qboolean	loadgame;			// handle connections specially
+    bool paused;
+    bool load_game; // handle connections specially
 
-	double		time;
-	
-	int			lastcheck;			// used by PF_checkclient
-	double		lastchecktime;
-	
-	char		name[64];			// map name
-#ifdef QUAKE2
-	char		startspot[64];
-#endif
-	char		modelname[64];		// maps/<name>.bsp, for model_precache[0]
-	struct model_s 	*worldmodel;
-	char		*model_precache[MAX_MODELS];	// NULL terminated
-	struct model_s	*models[MAX_MODELS];
-	char		*sound_precache[MAX_SOUNDS];	// NULL terminated
-	char		*lightstyles[MAX_LIGHTSTYLES];
-	int			num_edicts;
-	int			max_edicts;
-	edict_t		*edicts;			// can NOT be array indexed, because
-									// edict_t is variable sized, but can
-									// be used to reference the world ent
-	server_state_t	state;			// some actions are only valid during load
+    double time;
 
-	sizebuf_t	datagram;
-	byte		datagram_buf[MAX_DATAGRAM];
+    int32_t check_last; // used by builtin_client_check
+    double check_time_last;
 
-	sizebuf_t	reliable_datagram;	// copied to all clients at end of frame
-	byte		reliable_datagram_buf[MAX_DATAGRAM];
+    char name[64];       // map name
+    char model_name[64]; // maps/<name>.bsp, for model_precache[0]
+    struct model_t *world_model;
+    char *model_precache[MODELS_MAX]; // NULL terminated
+    struct model_t *models[MODELS_MAX];
+    char *sound_precache[SOUNDS_MAX]; // NULL terminated
+    char *light_styles[LIGHT_STYLES_MAX];
+    int32_t edicts_count;
+    int32_t edicts_max;
+    edict_t *edicts;      // can NOT be array indexed, because
+                          // edict_t is variable sized, but can
+                          // be used to reference the world ent
+    server_state_t state; // some actions are only valid during load
 
-	sizebuf_t	signon;
-	byte		signon_buf[8192];
+    sized_buffer_t datagram;
+    uint8_t datagram_buffer[DATAGRAM_MAX];
+
+    sized_buffer_t reliable_datagram; // copied to all clients at end of frame
+    uint8_t reliable_datagram_buffer[DATAGRAM_MAX];
+
+    sized_buffer_t signon;
+    uint8_t signon_buffer[8192];
 } server_t;
 
+constexpr int32_t PING_TIMES_COUNT = 16;
+constexpr int32_t SPAWN_PARAMETERS_COUNT = 16;
 
-#define	NUM_PING_TIMES		16
-#define	NUM_SPAWN_PARMS		16
+typedef struct server_client_t {
+    bool active;         // false = client is free
+    bool spawned;        // false = don't send datagrams
+    bool drop_requested; // has been told to go to another level
+    bool privileged;     // can execute any host command
+    bool send_signon;    // only valid before spawned
 
-typedef struct client_s
-{
-	qboolean		active;				// false = client is free
-	qboolean		spawned;			// false = don't send datagrams
-	qboolean		dropasap;			// has been told to go to another level
-	qboolean		privileged;			// can execute any host command
-	qboolean		sendsignon;			// only valid before spawned
+    double last_message; // reliable messages must be sent
+                         // periodically
 
-	double			last_message;		// reliable messages must be sent
-										// periodically
+    struct network_socket_t *network_connection; // communications handle
 
-	struct qsocket_s *netconnection;	// communications handle
+    user_command_t command;    // movement
+    vector_3_t wish_direction; // intended motion calced from cmd
 
-	usercmd_t		cmd;				// movement
-	vec3_t			wishdir;			// intended motion calced from cmd
+    sized_buffer_t message; // can be added to at any time,
+                            // copied and clear once per frame
+    uint8_t message_buffer[MESSAGE_LENGTH_MAX];
+    edict_t *edict; // edict_from_number(clientnum+1)
+    char name[32];  // for printing to other people
+    int32_t colors;
 
-	sizebuf_t		message;			// can be added to at any time,
-										// copied and clear once per frame
-	byte			msgbuf[MAX_MSGLEN];
-	edict_t			*edict;				// EDICT_NUM(clientnum+1)
-	char			name[32];			// for printing to other people
-	int				colors;
-		
-	float			ping_times[NUM_PING_TIMES];
-	int				num_pings;			// ping_times[num_pings%NUM_PING_TIMES]
+    float ping_times[PING_TIMES_COUNT];
+    int32_t pings_count; // ping_times[pings_count%PING_TIMES_COUNT]
 
-// spawn parms are carried from level to level
-	float			spawn_parms[NUM_SPAWN_PARMS];
+    // spawn parms are carried from level to level
+    float spawn_parameters[SPAWN_PARAMETERS_COUNT];
 
-// client known data for deltas	
-	int				old_frags;
-} client_t;
-
+    // client known data for deltas
+    int32_t frags_old;
+} server_client_t;
 
 //=============================================================================
 
 // edict->movetype values
-#define	MOVETYPE_NONE			0		// never moves
-#define	MOVETYPE_ANGLENOCLIP	1
-#define	MOVETYPE_ANGLECLIP		2
-#define	MOVETYPE_WALK			3		// gravity
-#define	MOVETYPE_STEP			4		// gravity, special edge handling
-#define	MOVETYPE_FLY			5
-#define	MOVETYPE_TOSS			6		// gravity
-#define	MOVETYPE_PUSH			7		// no clip to world, push and crush
-#define	MOVETYPE_NOCLIP			8
-#define	MOVETYPE_FLYMISSILE		9		// extra size to monsters
-#define	MOVETYPE_BOUNCE			10
-#ifdef QUAKE2
-#define MOVETYPE_BOUNCEMISSILE	11		// bounce w/o gravity
-#define MOVETYPE_FOLLOW			12		// track movement of aiment
-#endif
+constexpr int32_t MOVE_TYPE_NONE = 0; // never moves
+constexpr int32_t MOVE_TYPE_ANGLE_NOCLIP = 1;
+constexpr int32_t MOVE_TYPE_ANGLE_CLIP = 2;
+constexpr int32_t MOVE_TYPE_WALK = 3; // gravity
+constexpr int32_t MOVE_TYPE_STEP = 4; // gravity, special edge handling
+constexpr int32_t MOVE_TYPE_FLY = 5;
+constexpr int32_t MOVE_TYPE_TOSS = 6; // gravity
+constexpr int32_t MOVE_TYPE_PUSH = 7; // no clip to world, push and crush
+constexpr int32_t MOVE_TYPE_NOCLIP = 8;
+constexpr int32_t MOVE_TYPE_FLY_MISSILE = 9; // extra size to monsters
+constexpr int32_t MOVE_TYPE_BOUNCE = 10;
 
 // edict->solid values
-#define	SOLID_NOT				0		// no interaction with other objects
-#define	SOLID_TRIGGER			1		// touch on edge, but not blocking
-#define	SOLID_BBOX				2		// touch on edge, block
-#define	SOLID_SLIDEBOX			3		// touch on edge, but not an onground
-#define	SOLID_BSP				4		// bsp clip, touch on edge, block
+constexpr int32_t SOLID_NOT = 0;          // no interaction with other objects
+constexpr int32_t SOLID_TRIGGER = 1;      // touch on edge, but not blocking
+constexpr int32_t SOLID_BOUNDING_BOX = 2; // touch on edge, block
+constexpr int32_t SOLID_SLIDE_BOX = 3;    // touch on edge, but not an onground
+constexpr int32_t SOLID_BSP = 4;          // bsp clip, touch on edge, block
 
 // edict->deadflag values
-#define	DEAD_NO					0
-#define	DEAD_DYING				1
-#define	DEAD_DEAD				2
+constexpr int32_t DEAD_NO = 0;
+constexpr int32_t DEAD_DYING = 1;
+constexpr int32_t DEAD_DEAD = 2;
 
-#define	DAMAGE_NO				0
-#define	DAMAGE_YES				1
-#define	DAMAGE_AIM				2
+constexpr int32_t DAMAGE_NO = 0;
+constexpr int32_t DAMAGE_YES = 1;
+constexpr int32_t DAMAGE_AIM = 2;
 
 // edict->flags
-#define	FL_FLY					1
-#define	FL_SWIM					2
+constexpr int32_t ENTITY_FLAG_FLY = 1;
+constexpr int32_t ENTITY_FLAG_SWIM = 2;
 //#define	FL_GLIMPSE				4
-#define	FL_CONVEYOR				4
-#define	FL_CLIENT				8
-#define	FL_INWATER				16
-#define	FL_MONSTER				32
-#define	FL_GODMODE				64
-#define	FL_NOTARGET				128
-#define	FL_ITEM					256
-#define	FL_ONGROUND				512
-#define	FL_PARTIALGROUND		1024	// not all corners are valid
-#define	FL_WATERJUMP			2048	// player jumping out of water
-#define	FL_JUMPRELEASED			4096	// for jump debouncing
-#ifdef QUAKE2
-#define FL_FLASHLIGHT			8192
-#define FL_ARCHIVE_OVERRIDE		1048576
-#endif
+constexpr int32_t FLAG_CONVEYOR = 4;
+constexpr int32_t ENTITY_FLAG_CLIENT = 8;
+constexpr int32_t ENTITY_FLAG_IN_WATER = 16;
+constexpr int32_t ENTITY_FLAG_MONSTER = 32;
+constexpr int32_t ENTITY_FLAG_GOD_MODE = 64;
+constexpr int32_t ENTITY_FLAG_NO_TARGET = 128;
+constexpr int32_t ENTITY_FLAG_ITEM = 256;
+constexpr int32_t ENTITY_FLAG_ON_GROUND = 512;
+constexpr int32_t ENTITY_FLAG_PARTIAL_GROUND = 1024; // not all corners are valid
+constexpr int32_t ENTITY_FLAG_WATER_JUMP = 2048;     // player jumping out of water
+constexpr int32_t FLAG_JUMP_RELEASED = 4096;         // for jump debouncing
 
 // entity effects
 
-#define	EF_BRIGHTFIELD			1
-#define	EF_MUZZLEFLASH 			2
-#define	EF_BRIGHTLIGHT 			4
-#define	EF_DIMLIGHT 			8
-#ifdef QUAKE2
-#define EF_DARKLIGHT			16
-#define EF_DARKFIELD			32
-#define EF_LIGHT				64
-#define EF_NODRAW				128
-#endif
+constexpr int32_t EFFECT_BRIGHT_FIELD = 1;
+constexpr int32_t EFFECT_MUZZLE_FLASH = 2;
+constexpr int32_t EFFECT_BRIGHT_LIGHT = 4;
+constexpr int32_t EFFECT_DIM_LIGHT = 8;
 
-#define	SPAWNFLAG_NOT_EASY			256
-#define	SPAWNFLAG_NOT_MEDIUM		512
-#define	SPAWNFLAG_NOT_HARD			1024
-#define	SPAWNFLAG_NOT_DEATHMATCH	2048
-
-#ifdef QUAKE2
-// server flags
-#define	SFL_EPISODE_1		1
-#define	SFL_EPISODE_2		2
-#define	SFL_EPISODE_3		4
-#define	SFL_EPISODE_4		8
-#define	SFL_NEW_UNIT		16
-#define	SFL_NEW_EPISODE		32
-#define	SFL_CROSS_TRIGGERS	65280
-#endif
+constexpr int32_t SPAWN_FLAG_NOT_EASY = 256;
+constexpr int32_t SPAWN_FLAG_NOT_MEDIUM = 512;
+constexpr int32_t SPAWN_FLAG_NOT_HARD = 1024;
+constexpr int32_t SPAWN_FLAG_NOT_DEATHMATCH = 2048;
 
 //============================================================================
 
-extern	cvar_t	teamplay;
-extern	cvar_t	skill;
-extern	cvar_t	deathmatch;
-extern	cvar_t	coop;
-extern	cvar_t	fraglimit;
-extern	cvar_t	timelimit;
+extern console_variable_t team_play;
+extern console_variable_t skill;
+extern console_variable_t deathmatch;
+extern console_variable_t cooperative;
+extern console_variable_t frag_limit;
+extern console_variable_t time_limit;
 
-extern	server_static_t	svs;				// persistant server info
-extern	server_t		sv;					// local server
+extern server_static_t server_static; // persistant server info
+extern server_t server;               // local server
 
-extern	client_t	*host_client;
+extern server_client_t *host_client;
 
-extern	jmp_buf 	host_abortserver;
+extern double host_time;
 
-extern	double		host_time;
-
-extern	edict_t		*sv_player;
+extern edict_t *server_player;
 
 //===========================================================
 
-void SV_Init (void);
+void server_initialize(void);
 
-void SV_StartParticle (vec3_t org, vec3_t dir, int color, int count);
-void SV_StartSound (edict_t *entity, int channel, char *sample, int volume,
-    float attenuation);
+void server_particle_start(
+    vector_3_t origin_2, const vector_3_t direction, int32_t color, int32_t count
+);
+void server_sound_start(
+    edict_t *edict, int32_t channel, const char *sample, int32_t volume, float attenuation
+);
 
-void SV_DropClient (qboolean crash);
+void server_client_drop(bool crash);
 
-void SV_SendClientMessages (void);
-void SV_ClearDatagram (void);
+void server_client_messages_send(void);
+void server_datagram_clear(void);
 
-int SV_ModelIndex (char *name);
+[[nodiscard]] int32_t server_model_index(const char *name);
 
-void SV_SetIdealPitch (void);
+void server_ideal_pitch_set(void);
 
-void SV_AddUpdates (void);
+void server_updates_add(void);
 
-void SV_ClientThink (void);
-void SV_AddClientToServer (struct qsocket_s	*ret);
+void server_client_think(void);
+void server_add_client_to(struct network_socket_t *result);
 
-void SV_ClientPrintf (char *fmt, ...);
-void SV_BroadcastPrintf (char *fmt, ...);
+__attribute__((format(printf, 1, 2))) void server_client_printf(const char *format, ...);
+__attribute__((format(printf, 1, 2))) void server_broadcast_printf(const char *format, ...);
 
-void SV_Physics (void);
+void server_physics(void);
 
-qboolean SV_CheckBottom (edict_t *ent);
-qboolean SV_movestep (edict_t *ent, vec3_t move, qboolean relink);
+[[nodiscard]] bool server_bottom_check(edict_t *edict);
+[[nodiscard]] bool server_move_step(edict_t *edict, vector_3_t move, bool relink);
 
-void SV_WriteClientdataToMessage (edict_t *ent, sizebuf_t *msg);
+void server_client_data_to_message_write(edict_t *edict, sized_buffer_t *message);
 
-void SV_MoveToGoal (void);
+void server_goal_move_to(void);
 
-void SV_CheckForNewClients (void);
-void SV_RunClients (void);
-void SV_SaveSpawnparms ();
-#ifdef QUAKE2
-void SV_SpawnServer (char *server, char *startspot);
-#else
-void SV_SpawnServer (char *server);
+void server_check_for_new_clients(void);
+void server_clients_run(void);
+void server_spawn_parameters_save();
+void server_spawn_map(const char *map_name);
+
+extern console_variable_t server_friction;
+extern console_variable_t server_stop_speed;
+extern console_variable_t server_gravity;
+extern console_variable_t server_velocity_max;
+extern console_variable_t server_no_step;
+extern console_variable_t server_speed_max;
+extern console_variable_t server_accelerate;
+extern console_variable_t server_edge_friction;
+extern console_variable_t server_ideal_pitch_scale;
+
+// Accessors over the progs globals and edict fields. The progs interpreter addresses
+// both as arrays of 32-bit slots, each holding a float, an int, a string offset, a
+// function index or an edict byte offset, so the reads reinterpret the slot.
+[[nodiscard]] inline edict_t *edict_from_area(list_link_t *link) {
+    assert_true(link != nullptr);
+    assert_true(server.edicts != nullptr);
+
+    edict_t *edict =
+        reinterpret_cast<edict_t *>(reinterpret_cast<uint8_t *>(link) - offsetof(edict_t, area));
+    // the link is the area member of an edict in the pool
+    assert_true(reinterpret_cast<uint8_t *>(edict) >= reinterpret_cast<uint8_t *>(server.edicts));
+    return edict;
+}
+
+[[nodiscard]] inline edict_t *edict_next(edict_t *edict) {
+    assert_true(edict != nullptr);
+    assert_true(progs_edict_size > 0);
+    return reinterpret_cast<edict_t *>(reinterpret_cast<uint8_t *>(edict) + progs_edict_size);
+}
+
+[[nodiscard]] inline int32_t edict_to_progs(edict_t *edict) {
+    assert_true(edict != nullptr);
+    assert_true(progs_edict_size > 0);
+    assert_true(reinterpret_cast<uint8_t *>(edict) >= reinterpret_cast<uint8_t *>(server.edicts));
+
+    const int32_t offset = static_cast<int32_t>(
+        reinterpret_cast<uint8_t *>(edict) - reinterpret_cast<uint8_t *>(server.edicts)
+    );
+    assert_true(offset <= EDICTS_MAX * progs_edict_size);
+    assert_true(offset % progs_edict_size == 0); // an edict, not a pointer into one
+    return offset;
+}
+
+[[nodiscard]] inline edict_t *progs_to_edict(int32_t offset) {
+    // an entity value stored by the progs is a byte offset into the edict pool
+    assert_true(offset >= 0);
+    assert_true(offset <= EDICTS_MAX * progs_edict_size);
+    return reinterpret_cast<edict_t *>(reinterpret_cast<uint8_t *>(server.edicts) + offset);
+}
+
+[[nodiscard]] inline float &progs_global_float(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+    return progs_globals[offset];
+}
+
+[[nodiscard]] inline int32_t &progs_global_integer(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+    return *reinterpret_cast<int32_t *>(&progs_globals[offset]);
+}
+
+[[nodiscard]] inline edict_t *progs_global_edict(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+    return progs_to_edict(progs_global_integer(offset));
+}
+
+[[nodiscard]] inline int32_t progs_global_edict_number(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+
+    const int32_t number = edict_to_number(progs_global_edict(offset));
+    assert_true(number >= 0 && number <= EDICTS_MAX);
+    return number;
+}
+
+[[nodiscard]] inline float *progs_global_vector(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset + 2 < progs->globals_count); // a vector takes three slots
+    return &progs_globals[offset];
+}
+
+[[nodiscard]] inline char *progs_global_string(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+
+    const string_offset_t string_offset =
+        *reinterpret_cast<string_offset_t *>(&progs_globals[offset]);
+    return progs_string_get(string_offset);
+}
+
+[[nodiscard]] inline function_index_t &progs_global_function(int32_t offset) {
+    assert_true(offset >= 0);
+    assert_true(offset < progs->globals_count);
+    return *reinterpret_cast<function_index_t *>(&progs_globals[offset]);
+}
+
+[[nodiscard]] inline float &edict_field_float(edict_t *edict, int32_t offset) {
+    assert_true(edict != nullptr);
+    assert_true(offset >= 0);
+    assert_true(offset < progs->entity_fields);
+    return reinterpret_cast<float *>(&edict->v)[offset];
+}
+
+[[nodiscard]] inline int32_t &edict_field_integer(edict_t *edict, int32_t offset) {
+    assert_true(edict != nullptr);
+    assert_true(offset >= 0);
+    assert_true(offset < progs->entity_fields);
+    return *reinterpret_cast<int32_t *>(&edict_field_float(edict, offset));
+}
+
+[[nodiscard]] inline float *edict_field_vector(edict_t *edict, int32_t offset) {
+    assert_true(edict != nullptr);
+    assert_true(offset >= 0);
+    assert_true(offset + 2 < progs->entity_fields); // a vector takes three slots
+    return &edict_field_float(edict, offset);
+}
+
+[[nodiscard]] inline char *edict_field_string(edict_t *edict, int32_t offset) {
+    assert_true(edict != nullptr);
+    assert_true(offset >= 0);
+    assert_true(offset < progs->entity_fields);
+
+    const string_offset_t string_offset =
+        *reinterpret_cast<string_offset_t *>(&edict_field_float(edict, offset));
+    return progs_string_get(string_offset);
+}
+
+inline void progs_return_edict_set(edict_t *edict) {
+    assert_true(edict != nullptr);
+    assert_true(progs->globals_count > OFFSET_RETURN); // the return slot exists
+
+    progs_global_integer(OFFSET_RETURN) = edict_to_progs(edict);
+}
+
 #endif

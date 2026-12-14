@@ -17,66 +17,87 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef WORLD_H
+#define WORLD_H
+
 // world.h
 
-typedef struct
-{
-	vec3_t	normal;
-	float	dist;
+typedef struct {
+    vector_3_t normal;
+    float distance;
 } plane_t;
 
-typedef struct
-{
-	qboolean	allsolid;	// if true, plane is not valid
-	qboolean	startsolid;	// if true, the initial point was in a solid area
-	qboolean	inopen, inwater;
-	float	fraction;		// time completed, 1.0 = didn't hit anything
-	vec3_t	endpos;			// final position
-	plane_t	plane;			// surface normal at impact
-	edict_t	*ent;			// entity the surface is on
+typedef struct {
+    bool all_solid;   // if true, plane is not valid
+    bool start_solid; // if true, the initial point was in a solid area
+    bool in_open, in_water;
+    float fraction;          // time completed, 1.0 = didn't hit anything
+    vector_3_t end_position; // final position
+    plane_t plane;           // surface normal at impact
+    edict_t *entity;         // entity the surface is on
 } trace_t;
 
+constexpr int32_t MOVE_NORMAL = 0;
+constexpr int32_t MOVE_NO_MONSTERS = 1;
+constexpr int32_t MOVE_MISSILE = 2;
 
-#define	MOVE_NORMAL		0
-#define	MOVE_NOMONSTERS	1
-#define	MOVE_MISSILE	2
+typedef struct area_node_t {
+    int32_t axis; // -1 = leaf node
+    float distance;
+    struct area_node_t *children[2];
+    list_link_t trigger_edicts;
+    list_link_t solid_edicts;
+} area_node_t;
 
-typedef struct areanode_s
-{
-	int		axis;		// -1 = leaf node
-	float	dist;
-	struct areanode_s	*children[2];
-	link_t	trigger_edicts;
-	link_t	solid_edicts;
-} areanode_t;
+constexpr int32_t AREA_DEPTH = 4;
+constexpr int32_t AREA_NODES = 32;
+// a root-to-leaf path plus the sibling left behind at each level
+constexpr int32_t AREA_STACK = (AREA_DEPTH + 2);
 
-#define	AREA_DEPTH	4
-#define	AREA_NODES	32
+extern area_node_t server_area_nodes[AREA_NODES];
 
-extern	areanode_t	sv_areanodes[AREA_NODES];
+// True when entity points at one of the server's edicts: they are
+// progs_edict_size bytes apart (the progs define the size), from server.edicts,
+// at most EDICTS_MAX of them. Used by assertions on entities that came from
+// the progs, which can hand over any offset.
+[[nodiscard]] inline bool edict_is_valid(const edict_t *entity) {
+    if (entity == nullptr || server.edicts == nullptr || progs_edict_size <= 0) {
+        return false;
+    }
+    const ptrdiff_t offset = reinterpret_cast<const uint8_t *>(entity) -
+                             reinterpret_cast<const uint8_t *>(server.edicts);
+    return offset >= 0 && offset < static_cast<ptrdiff_t>(EDICTS_MAX) * progs_edict_size &&
+           offset % progs_edict_size == 0;
+}
 
-
-void SV_ClearWorld (void);
+void server_world_clear(void);
 // called after the world model has been loaded, before linking any entities
 
-void SV_UnlinkEdict (edict_t *ent);
+void server_edict_unlink(edict_t *entity);
 // call before removing an entity, and before trying to move one,
 // so it doesn't clip against itself
 // flags ent->v.modified
 
-void SV_LinkEdict (edict_t *ent, qboolean touch_triggers);
+void server_link_edict(edict_t *entity, bool touch_triggers);
 // Needs to be called any time an entity changes origin, mins, maxs, or solid
 // flags ent->v.modified
 // sets ent->v.absmin and ent->v.absmax
 // if touchtriggers, calls prog functions for the intersected triggers
 
-int SV_PointContents (vec3_t p);
+[[nodiscard]] int32_t server_point_contents(vector_3_t vector);
 // returns the CONTENTS_* value from the world at the given point.
 // does not check any entities at all
 
-edict_t	*SV_TestEntityPosition (edict_t *ent);
+[[nodiscard]] edict_t *server_entity_position_test(edict_t *entity);
 
-trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, edict_t *passedict);
+[[nodiscard]] trace_t server_move(
+    vector_3_t start,
+    vector_3_t minimums,
+    vector_3_t maximums,
+    vector_3_t end,
+    int32_t type,
+    edict_t *pass_edict
+);
 // mins and maxs are reletive
 
 // if the entire move stays in a solid volume, trace.allsolid will be set
@@ -89,5 +110,16 @@ trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, e
 
 // passedict is explicitly excluded from clipping checks (normally NULL)
 
+[[nodiscard]] edict_t *server_player_position_test(edict_t *entity, vector_3_t origin);
 
-edict_t	*SV_TestPlayerPosition (edict_t *ent, vec3_t origin);
+[[nodiscard]] bool server_recursive_hull_check(
+    hull_t *hull,
+    int32_t number,
+    float point_1_fraction,
+    float point_2_fraction,
+    vector_3_t point_1,
+    vector_3_t point_2,
+    trace_t *trace
+);
+
+#endif // WORLD_H

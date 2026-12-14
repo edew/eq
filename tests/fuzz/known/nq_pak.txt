@@ -1,2 +1,0 @@
-crash:stack-buffer-overflow COM_FileBase@common.c COM_LoadFile@common.c COM_LoadHunkFile@common.c	tests/fuzz/crashes/nq_pak/00b42df2b6c4
-crash:stack-buffer-underflow COM_FileBase@common.c COM_LoadFile@common.c COM_LoadHunkFile@common.c	tests/fuzz/crashes/nq_pak/00e00236a4f3

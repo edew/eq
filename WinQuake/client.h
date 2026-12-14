@@ -19,358 +19,329 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // client.h
 
-typedef struct
-{
-	vec3_t	viewangles;
+#ifndef CLIENT_H
+#define CLIENT_H
 
-// intended velocities
-	float	forwardmove;
-	float	sidemove;
-	float	upmove;
-#ifdef QUAKE2
-	byte	lightlevel;
-#endif
-} usercmd_t;
+typedef struct {
+    vector_3_t view_angles;
 
-typedef struct
-{
-	int		length;
-	char	map[MAX_STYLESTRING];
-} lightstyle_t;
+    // intended velocities
+    float forward_move;
+    float side_move;
+    float up_move;
+} user_command_t;
 
-typedef struct
-{
-	char	name[MAX_SCOREBOARDNAME];
-	float	entertime;
-	int		frags;
-	int		colors;			// two 4 bit fields
-	byte	translations[VID_GRADES*256];
+typedef struct {
+    int32_t length;
+    char map[STYLE_STRING_MAX];
+} light_style_t;
+
+typedef struct {
+    char name[SCOREBOARD_NAME_MAX];
+    float enter_time;
+    int32_t frags;
+    int32_t colors; // two 4 bit fields
+    uint8_t translations[VIDEO_GRADES * 256];
 } scoreboard_t;
 
-typedef struct
-{
-	int		destcolor[3];
-	int		percent;		// 0-256
-} cshift_t;
+typedef struct {
+    int32_t destination_color[3];
+    int32_t percent; // 0-256
+} color_shift_t;
 
-#define	CSHIFT_CONTENTS	0
-#define	CSHIFT_DAMAGE	1
-#define	CSHIFT_BONUS	2
-#define	CSHIFT_POWERUP	3
-#define	NUM_CSHIFTS		4
+constexpr int32_t COLOR_SHIFT_CONTENTS = 0;
+constexpr int32_t COLOR_SHIFT_DAMAGE = 1;
+constexpr int32_t COLOR_SHIFT_BONUS = 2;
+constexpr int32_t COLOR_SHIFT_POWER_UP = 3;
+constexpr int32_t COLOR_SHIFTS_COUNT = 4;
 
-#define	NAME_LENGTH	64
-
+constexpr int32_t NAME_LENGTH = 64;
 
 //
 // client_state_t should hold all pieces of the client state
 //
 
-#define	SIGNONS		4			// signon messages to receive before connected
+constexpr int32_t SIGNONS = 4; // signon messages to receive before connected
 
-#define	MAX_DLIGHTS		32
-typedef struct
-{
-	vec3_t	origin;
-	float	radius;
-	float	die;				// stop lighting after this time
-	float	decay;				// drop this each second
-	float	minlight;			// don't add when contributing less
-	int		key;
-#ifdef QUAKE2
-	qboolean	dark;			// subtracts light instead of adding
-#endif
-} dlight_t;
+constexpr int32_t DYNAMIC_LIGHTS_MAX = 32;
 
+typedef struct {
+    vector_3_t origin;
+    float radius;
+    float die;       // stop lighting after this time
+    float decay;     // drop this each second
+    float light_min; // don't add when contributing less
+    int32_t key;
+} dynamic_light_t;
 
-#define	MAX_BEAMS	24
-typedef struct
-{
-	int		entity;
-	struct model_s	*model;
-	float	endtime;
-	vec3_t	start, end;
+constexpr int32_t BEAMS_MAX = 24;
+
+typedef struct {
+    int32_t entity;
+    struct model_t *model;
+    float end_time;
+    vector_3_t start, end;
 } beam_t;
 
-#define	MAX_EFRAGS		640
+constexpr int32_t ENTITY_FRAGMENTS_MAX = 640;
 
-#define	MAX_MAPSTRING	2048
-#define	MAX_DEMOS		8
-#define	MAX_DEMONAME	16
+constexpr int32_t MAP_STRING_MAX = 2048;
+constexpr int32_t DEMOS_MAX = 8;
+constexpr int32_t DEMO_NAME_MAX = 16;
 
 typedef enum {
-ca_dedicated, 		// a dedicated server with no ability to start a client
-ca_disconnected, 	// full screen console with no connection
-ca_connected		// valid netcon, talking to a server
-} cactive_t;
+    CLIENT_CONNECTION_STATE_DEDICATED,    // a dedicated server with no ability to start a client
+    CLIENT_CONNECTION_STATE_DISCONNECTED, // full screen console with no connection
+    CLIENT_CONNECTION_STATE_CONNECTED     // valid network_connection, talking to a server
+} client_connection_state_t;
 
 //
 // the client_static_t structure is persistant through an arbitrary number
 // of server connections
 //
-typedef struct
-{
-	cactive_t	state;
+typedef struct {
+    client_connection_state_t state;
 
-// personalization data sent to server	
-	char		mapstring[MAX_QPATH];
-	char		spawnparms[MAX_MAPSTRING];	// to restart a level
+    // personalization data sent to server
+    char map_string[QUAKE_PATH_MAX];
+    char spawn_parameters[MAP_STRING_MAX]; // to restart a level
 
-// demo loop control
-	int			demonum;		// -1 = don't play demos
-	char		demos[MAX_DEMOS][MAX_DEMONAME];		// when not playing
+    // demo loop control
+    int32_t demo_number;                  // -1 = don't play demos
+    char demos[DEMOS_MAX][DEMO_NAME_MAX]; // when not playing
 
-// demo recording info must be here, because record is started before
-// entering a map (and clearing client_state_t)
-	qboolean	demorecording;
-	qboolean	demoplayback;
-	qboolean	timedemo;
-	qboolean	quitafterdemo;	// -quitafterdemo: exit when playback ends
-	int			forcetrack;			// -1 = use normal cd track
-	FILE		*demofile;
-	int			td_lastframe;		// to meter out one message a frame
-	int			td_startframe;		// host_framecount at start
-	float		td_starttime;		// realtime at second frame of timedemo
+    // demo recording info must be here, because record is started before
+    // entering a map (and clearing client_state_t)
+    bool demo_recording;
+    bool demo_playback;
+    bool timedemo;
+    bool quit_after_demo; // -quitafterdemo: exit when playback ends
+    int32_t force_track;  // -1 = use normal cd track
+    FILE *demo_file;
+    int32_t timedemo_last_frame;  // to meter out one message a frame
+    int32_t timedemo_start_frame; // host_frame_count at start
+    float timedemo_start_time;    // realtime at second frame of timedemo
 
+    // connection information
+    int32_t signon; // 0 to SIGNONS
+    struct network_socket_t *network_connection;
+    sized_buffer_t message; // writing buffer to send to server
 
-// connection information
-	int			signon;			// 0 to SIGNONS
-	struct qsocket_s	*netcon;
-	sizebuf_t	message;		// writing buffer to send to server
-	
 } client_static_t;
 
-extern client_static_t	cls;
+extern client_static_t client_static;
 
 //
 // the client_state_t structure is wiped completely at every
 // server signon
 //
-typedef struct
-{
-	int			movemessages;	// since connecting to this server
-								// throw out the first couple, so the player
-								// doesn't accidentally do something the 
-								// first frame
-	usercmd_t	cmd;			// last command sent to the server
+typedef struct {
+    int32_t move_messages;  // since connecting to this server
+                            // throw out the first couple, so the player
+                            // doesn't accidentally do something the
+                            // first frame
+    user_command_t command; // last command sent to the server
 
-// information for local display
-	int			stats[MAX_CL_STATS];	// health, etc
-	int			items;			// inventory bit flags
-	float	item_gettime[32];	// cl.time of aquiring item, for blinking
-	float		faceanimtime;	// use anim frame if cl.time < this
+    // information for local display
+    int32_t stats[CLIENT_STATS_MAX]; // health, etc
+    int32_t items;                   // inventory bit flags
+    float item_get_time[32];         // client_state.time of aquiring item, for blinking
+    float face_animation_time;       // use anim frame if client_state.time < this
 
-	cshift_t	cshifts[NUM_CSHIFTS];	// color shifts for damage, powerups
-	cshift_t	prev_cshifts[NUM_CSHIFTS];	// and content types
+    color_shift_t color_shifts[COLOR_SHIFTS_COUNT];          // color shifts for damage, powerups
+    color_shift_t color_shifts_previous[COLOR_SHIFTS_COUNT]; // and content types
 
-// the client maintains its own idea of view angles, which are
-// sent to the server each frame.  The server sets punchangle when
-// the view is temporarliy offset, and an angle reset commands at the start
-// of each level and after teleporting.
-	vec3_t		mviewangles[2];	// during demo playback viewangles is lerped
-								// between these
-	vec3_t		viewangles;
-	
-	vec3_t		mvelocity[2];	// update by server, used for lean+bob
-								// (0 is newest)
-	vec3_t		velocity;		// lerped between mvelocity[0] and [1]
+    // the client maintains its own idea of view angles, which are
+    // sent to the server each frame.  The server sets punchangle when
+    // the view is temporarliy offset, and an angle reset commands at the start
+    // of each level and after teleporting.
+    vector_3_t message_view_angles[2]; // during demo playback viewangles is lerped
+                                       // between these
+    vector_3_t view_angles;
 
-	vec3_t		punchangle;		// temporary offset
-	
-// pitch drifting vars
-	float		idealpitch;
-	float		pitchvel;
-	qboolean	nodrift;
-	float		driftmove;
-	double		laststop;
+    vector_3_t message_velocity[2]; // update by server, used for lean+bob
+                                    // (0 is newest)
+    vector_3_t velocity;            // lerped between message_velocity[0] and [1]
 
-	float		viewheight;
-	float		crouch;			// local amount for smoothing stepups
+    vector_3_t punch_angle; // temporary offset
 
-	qboolean	paused;			// send over by server
-	qboolean	onground;
-	qboolean	inwater;
-	
-	int			intermission;	// don't change view angle, full screen, etc
-	int			completed_time;	// latched at intermission start
-	
-	double		mtime[2];		// the timestamp of last two messages	
-	double		time;			// clients view of time, should be between
-								// servertime and oldservertime to generate
-								// a lerp point for other data
-	double		oldtime;		// previous cl.time, time-oldtime is used
-								// to decay light values and smooth step ups
-	
+    // pitch drifting vars
+    float idealpitch;
+    float pitch_velocity;
+    bool no_drift;
+    float drift_move;
+    double stop_last;
 
-	float		last_received_message;	// (realtime) for net trouble icon
+    float view_height;
+    float crouch; // local amount for smoothing stepups
 
-//
-// information that is static for the entire time connected to a server
-//
-	struct model_s		*model_precache[MAX_MODELS];
-	struct sfx_s		*sound_precache[MAX_SOUNDS];
+    bool paused; // send over by server
+    bool on_ground;
+    bool in_water;
 
-	char		levelname[40];	// for display on solo scoreboard
-	int			viewentity;		// cl_entitites[cl.viewentity] = player
-	int			maxclients;
-	int			gametype;
+    int32_t intermission;   // don't change view angle, full screen, etc
+    int32_t completed_time; // latched at intermission start
 
-// refresh related state
-	struct model_s	*worldmodel;	// cl_entitites[0].model
-	struct efrag_s	*free_efrags;
-	int			num_entities;	// held in cl_entities array
-	int			num_statics;	// held in cl_staticentities array
-	entity_t	viewent;			// the gun model
+    double message_time[2]; // the timestamp of last two messages
+    double time;            // clients view of time, should be between
+                            // servertime and oldservertime to generate
+                            // a lerp point for other data
+    double old_time;        // previous client_state.time, time-oldtime is used
+                            // to decay light values and smooth step ups
 
-	int			cdtrack, looptrack;	// cd audio
+    float last_received_message; // (realtime) for net trouble icon
 
-// frag scoreboard
-	scoreboard_t	*scores;		// [cl.maxclients]
+    //
+    // information that is static for the entire time connected to a server
+    //
+    struct model_t *model_precache[MODELS_MAX];
+    struct sound_effect_t *sound_precache[SOUNDS_MAX];
 
-#ifdef QUAKE2
-// light level at player's position including dlights
-// this is sent back to the server each frame
-// architectually ugly but it works
-	int			light_level;
-#endif
+    char level_name[40]; // for display on solo scoreboard
+    int32_t view_entity; // client_entities[client_state.view_entity] = player
+    int32_t clients_max;
+    int32_t game_type;
+
+    // refresh related state
+    struct model_t *world_model; // client_entities[0].model
+    struct entity_fragment_t *free_entity_fragments;
+    int32_t entities_count;            // held in client_entities array
+    int32_t static_entities_count;     // held in client_static_entities array
+    client_entity_t view_model_entity; // the gun model
+
+    int32_t cd_track, loop_track; // cd audio
+
+    // frag scoreboard
+    scoreboard_t *scores; // [client_state.maxclients]
+
 } client_state_t;
-
 
 //
 // cvars
 //
-extern	cvar_t	cl_name;
-extern	cvar_t	cl_color;
+extern console_variable_t client_name;
+extern console_variable_t client_color;
 
-extern	cvar_t	cl_upspeed;
-extern	cvar_t	cl_forwardspeed;
-extern	cvar_t	cl_backspeed;
-extern	cvar_t	cl_sidespeed;
+extern console_variable_t client_up_speed;
+extern console_variable_t client_forward_speed;
+extern console_variable_t client_back_speed;
+extern console_variable_t client_side_speed;
 
-extern	cvar_t	cl_movespeedkey;
+extern console_variable_t client_move_speed_key;
 
-extern	cvar_t	cl_yawspeed;
-extern	cvar_t	cl_pitchspeed;
+extern console_variable_t client_yaw_speed;
+extern console_variable_t client_pitch_speed;
 
-extern	cvar_t	cl_anglespeedkey;
+extern console_variable_t client_angle_speed_key;
 
-extern	cvar_t	cl_autofire;
+extern console_variable_t client_auto_fire;
 
-extern	cvar_t	cl_shownet;
-extern	cvar_t	cl_nolerp;
+extern console_variable_t client_show_network;
+extern console_variable_t client_no_interpolation;
 
-extern	cvar_t	cl_pitchdriftspeed;
-extern	cvar_t	lookspring;
-extern	cvar_t	lookstrafe;
-extern	cvar_t	sensitivity;
+extern console_variable_t client_pitch_drift_speed;
+extern console_variable_t look_spring;
+extern console_variable_t look_strafe;
+extern console_variable_t sensitivity;
 
-extern	cvar_t	m_pitch;
-extern	cvar_t	m_yaw;
-extern	cvar_t	m_forward;
-extern	cvar_t	m_side;
+extern console_variable_t mouse_pitch;
+extern console_variable_t mouse_yaw;
+extern console_variable_t mouse_forward;
+extern console_variable_t mouse_side;
 
+constexpr int32_t TEMPORARY_ENTITIES_MAX = 64; // lightning bolts, etc
+constexpr int32_t STATIC_ENTITIES_MAX = 128;   // torches, etc
 
-#define	MAX_TEMP_ENTITIES	64			// lightning bolts, etc
-#define	MAX_STATIC_ENTITIES	128			// torches, etc
-
-extern	client_state_t	cl;
+extern client_state_t client_state;
 
 // FIXME, allocate dynamically
-extern	efrag_t			cl_efrags[MAX_EFRAGS];
-extern	entity_t		cl_entities[MAX_EDICTS];
-extern	entity_t		cl_static_entities[MAX_STATIC_ENTITIES];
-extern	lightstyle_t	cl_lightstyle[MAX_LIGHTSTYLES];
-extern	dlight_t		cl_dlights[MAX_DLIGHTS];
-extern	entity_t		cl_temp_entities[MAX_TEMP_ENTITIES];
-extern	beam_t			cl_beams[MAX_BEAMS];
+extern entity_fragment_t client_entity_fragments[ENTITY_FRAGMENTS_MAX];
+extern client_entity_t client_entities[EDICTS_MAX];
+extern client_entity_t client_static_entities[STATIC_ENTITIES_MAX];
+extern light_style_t client_light_style[LIGHT_STYLES_MAX];
+extern dynamic_light_t client_dynamic_lights[DYNAMIC_LIGHTS_MAX];
+extern client_entity_t client_temporary_entities[TEMPORARY_ENTITIES_MAX];
+extern beam_t client_beams[BEAMS_MAX];
 
 //=============================================================================
 
 //
-// cl_main
+// client_main
 //
-dlight_t *CL_AllocDlight (int key);
-void	CL_DecayLights (void);
+[[nodiscard]] dynamic_light_t *client_dynamic_light_allocate(int32_t key);
+void client_lights_decay(void);
 
-void CL_Init (void);
+void client_initialize(void);
 
-void CL_EstablishConnection (char *host);
-void CL_Signon1 (void);
-void CL_Signon2 (void);
-void CL_Signon3 (void);
-void CL_Signon4 (void);
+void client_connection_establish(const char *host);
+void client_signon_1(void);
+void client_signon_2(void);
+void client_signon_3(void);
+void client_signon_4(void);
 
-void CL_Disconnect (void);
-void CL_Disconnect_f (void);
-void CL_NextDemo (void);
+void client_disconnect(void);
+void client_disconnect_client(void);
+void client_demo_next(void);
 
-#define			MAX_VISEDICTS	256
-extern	int				cl_numvisedicts;
-extern	entity_t		*cl_visedicts[MAX_VISEDICTS];
-
-//
-// cl_input
-//
-typedef struct
-{
-	int		down[2];		// key nums holding it down
-	int		state;			// low bit is down state
-} kbutton_t;
-
-extern	kbutton_t	in_mlook, in_klook;
-extern 	kbutton_t 	in_strafe;
-extern 	kbutton_t 	in_speed;
-
-void CL_InitInput (void);
-void CL_SendCmd (void);
-void CL_SendMove (usercmd_t *cmd);
-
-void CL_ParseTEnt (void);
-void CL_UpdateTEnts (void);
-
-void CL_ClearState (void);
-
-
-int  CL_ReadFromServer (void);
-void CL_WriteToServer (usercmd_t *cmd);
-void CL_BaseMove (usercmd_t *cmd);
-
-
-float CL_KeyState (kbutton_t *key);
-char *Key_KeynumToString (int keynum);
+constexpr int32_t VISIBLE_EDICTS_MAX = 256;
+extern int32_t client_visible_edicts_count;
+extern client_entity_t *client_visible_edicts[VISIBLE_EDICTS_MAX];
 
 //
-// cl_demo.c
+// client_input
 //
-void CL_StopPlayback (void);
-int CL_GetMessage (void);
+typedef struct {
+    int32_t down[2]; // key nums holding it down
+    int32_t state;   // low bit is down state
+} key_button_t;
 
-void CL_Stop_f (void);
-void CL_Record_f (void);
-void CL_PlayDemo_f (void);
-void CL_TimeDemo_f (void);
+extern key_button_t input_mouse_look, input_keyboard_look;
+extern key_button_t input_strafe;
+extern key_button_t input_speed;
+
+void client_input_initialize(void);
+void client_command_send(void);
+void client_move_send(user_command_t *command);
+
+void client_temporary_entity_parse(void);
+void client_temporary_entities_update(void);
+
+void client_state_clear(void);
+
+[[nodiscard]] int32_t client_server_read(void);
+void client_server_write(user_command_t *command);
+void client_move_base(user_command_t *command);
+
+[[nodiscard]] float client_key_state(key_button_t *key);
+[[nodiscard]] const char *key_number_to_string(int32_t key_number);
 
 //
-// cl_parse.c
+// client_demo.cpp
 //
-void CL_ParseServerMessage (void);
-void CL_NewTranslation (int slot);
+void client_playback_stop(void);
+[[nodiscard]] int32_t client_message_get(void);
+
+//
+// client_parse.cpp
+//
+void client_server_message_parse(void);
+void client_translation_new(int32_t slot);
 
 //
 // view
 //
-void V_StartPitchDrift (void);
-void V_StopPitchDrift (void);
+void view_pitch_drift_stop(void);
 
-void V_RenderView (void);
-void V_UpdatePalette (void);
-void V_Register (void);
-void V_ParseDamage (void);
-void V_SetContentsColor (int contents);
-
+void view_render(void);
+void view_palette_update(void);
+void view_register(void);
+void view_damage_parse(void);
+void view_contents_color_set(int32_t contents);
 
 //
-// cl_tent
+// client_temporary_entities
 //
-void CL_InitTEnts (void);
-void CL_SignonReply (void);
+void client_temporary_entities_initialize(void);
+void client_signon_reply(void);
+
+#endif

@@ -19,39 +19,43 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // screen.h
 
-void SCR_Init (void);
+#ifndef SCREEN_H
+#define SCREEN_H
 
-void SCR_UpdateScreen (void);
+void screen_initialize(void);
 
+void screen_update(void);
 
-void SCR_SizeUp (void);
-void SCR_SizeDown (void);
-void SCR_BringDownConsole (void);
-void SCR_CenterPrint (char *str);
+void screen_size_up(void);
+void screen_size_down(void);
+void screen_console_bring_down(void);
+void screen_center_print(char *string);
 
-void SCR_BeginLoadingPlaque (void);
-void SCR_EndLoadingPlaque (void);
+void screen_loading_plaque_begin(void);
+void screen_loading_plaque_end(void);
 
-int SCR_ModalMessage (char *text);
+[[nodiscard]] int32_t screen_modal_message(const char *text);
 
-extern	float		scr_con_current;
-extern	float		scr_conlines;		// lines of console to display
+extern float screen_console_current;
+extern float screen_console_lines; // lines of console to display
 
-extern	int			scr_fullupdate;	// set to 0 to force full redraw
-extern	int			sb_lines;
+extern int32_t screen_full_update; // set to 0 to force full redraw
+extern int32_t status_bar_lines;
 
-extern	int			clearnotify;	// set to 0 whenever notify text is drawn
-extern	qboolean	scr_disabled_for_loading;
-extern	qboolean	scr_skipupdate;
+extern int32_t clear_notify; // set to 0 whenever notify text is drawn
+extern bool screen_disabled_for_loading;
+extern bool screen_skip_update;
 
-extern	cvar_t		scr_viewsize;
+extern console_variable_t screen_view_size;
 
-extern cvar_t scr_viewsize;
+// only the refresh window will be updated unless these variables are flagged
+extern int32_t screen_copy_top;
+extern int32_t screen_copy_everything;
 
-// only the refresh window will be updated unless these variables are flagged 
-extern	int			scr_copytop;
-extern	int			scr_copyeverything;
+extern bool block_drawing;
 
-extern qboolean		block_drawing;
+void screen_update_whole(void);
 
-void SCR_UpdateWholeScreen (void);
+extern float screen_center_time_off;
+
+#endif

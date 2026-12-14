@@ -17,20 +17,25 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef INPUT_H
+#define INPUT_H
+
 // input.h -- external (non-keyboard) input devices
 
-void IN_Init (void);
+void input_initialize(void);
 
-void IN_Shutdown (void);
+void input_shutdown(void);
 
-void IN_Commands (void);
+void input_commands_process(void);
 // oportunity for devices to stick commands on the script buffer
 
-void IN_Move (usercmd_t *cmd);
+void input_move(user_command_t *command);
 // add additional movement on top of the keyboard move cmd
 
-void IN_ModeChanged (void);
+void input_mode_changed(void);
 // called whenever screen dimensions change
 
-void IN_SimMouse (int dx, int dy);
+void input_mouse_simulate(int32_t delta_x, int32_t delta_y);
 // mouse movement supplied by the simulator
+
+#endif // INPUT_H

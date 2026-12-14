@@ -1,4 +1,1 @@
-crash:heap-buffer-overflow PR_EnterFunction@pr_exec.c PR_ExecuteProgram@pr_exec.c SV_Physics@sv_phys.c	tests/fuzz/crashes/nq_progs/256e6b6d32f1
 flaky:crash	tests/fuzz/crashes/nq_progs/410d344f1496
-crash:heap-buffer-overflow ED_FindField@pr_edict.c ED_ParseEdict@pr_edict.c ED_LoadFromFile@pr_edict.c	tests/fuzz/crashes/nq_progs/4551100febef
-crash:global-buffer-overflow ED_Print@pr_edict.c ED_LoadFromFile@pr_edict.c SV_SpawnServer@sv_main.c	tests/fuzz/crashes/nq_progs/a82bc364fb95

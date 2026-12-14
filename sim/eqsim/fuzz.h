@@ -10,26 +10,42 @@
 // Failures are deduplicated by signature. With --known FILE, only signatures
 // not listed there count as new; --record appends new ones to it.
 
-#pragma once
-
-#include <cstdint>
-#include <string>
+#ifndef SIMULATOR_FUZZ_H
+#define SIMULATOR_FUZZ_H
 
 #include "scenario.h"
 #include "world.h"
 
-enum class FuzzTarget { kQW, kNQ };
+// Simulated seconds per case: at most 267 actions a second (four players,
+// an action and a key release every 30 ms) fit SCENARIO_ACTIONS_MAX.
+constexpr double FUZZ_SECONDS_MAX = 120;
+// Cases run in parallel, each with its own World.
+constexpr int32_t FUZZ_JOBS_MAX = 64;
+// Signatures in the --known file and found during a run.
+constexpr uint32_t FUZZ_KNOWN_MAX = 4096;
+constexpr uint32_t FUZZ_KNOWN_BYTES_MAX = 1024 * 1024;
 
-struct FuzzOptions {
-	FuzzTarget target = FuzzTarget::kQW;
-	uint64_t first_seed = 1;
-	uint64_t count = 100;
-	double seconds = 20;	// simulated time per case
-	std::string known_path;
-	bool record = false;
-	int jobs = 0;	// parallel cases; 0: half the CPUs
-	int rerun_every = 10;	// determinism check on every Nth case; 0: never
+enum class fuzz_target_t {
+    qw,
+    nq
 };
 
-Scenario GenerateScenario(FuzzTarget target, uint64_t seed, double seconds);
-int RunFuzz(const FuzzOptions &fuzz, const WorldOptions &options);
+struct fuzz_options_t {
+    fuzz_target_t target;
+    uint64_t first_seed;
+    uint64_t count;
+    double seconds; // simulated time per case
+    path_string_t known_path;
+    bool record;
+    int32_t jobs;        // parallel cases; 0: half the CPUs
+    int32_t rerun_every; // determinism check on every Nth case; 0: never
+
+    void init();
+};
+
+void scenario_generate(scenario_t *scenario, fuzz_target_t target, uint64_t seed, double seconds);
+// Runs the cases; returns the process exit status: 1 if a new signature was
+// found, else 0.
+[[nodiscard]] int32_t fuzz_run(const fuzz_options_t &fuzz, const world_options_t &options);
+
+#endif // SIMULATOR_FUZZ_H

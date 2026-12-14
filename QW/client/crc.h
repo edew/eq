@@ -17,9 +17,14 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef CRC_H
+#define CRC_H
+
 /* crc.h */
 
-void CRC_Init(unsigned short *crcvalue);
-void CRC_ProcessByte(unsigned short *crcvalue, byte data);
-unsigned short CRC_Value(unsigned short crcvalue);
-unsigned short CRC_Block (byte *start, int count);
+void crc_initialize(uint16_t *crc_value);
+void crc_byte_process(uint16_t *crc_value, uint8_t data);
+[[nodiscard]] uint16_t crc_value(uint16_t crc_value);
+[[nodiscard]] uint16_t crc_block(uint8_t *start, int32_t count);
+
+#endif // CRC_H

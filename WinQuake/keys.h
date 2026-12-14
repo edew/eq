@@ -19,115 +19,130 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 //
-// these are the key numbers that should be passed to Key_Event
+// these are the key numbers that should be passed to key_event
 //
-#define	K_TAB			9
-#define	K_ENTER			13
-#define	K_ESCAPE		27
-#define	K_SPACE			32
+#ifndef KEYS_H
+#define KEYS_H
+
+constexpr int32_t COMMAND_LINE_MAX = 256;
+
+constexpr int32_t KEY_TAB = 9;
+constexpr int32_t KEY_ENTER = 13;
+constexpr int32_t KEY_ESCAPE = 27;
+constexpr int32_t KEY_SPACE = 32;
 
 // normal keys should be passed as lowercased ascii
 
-#define	K_BACKSPACE		127
-#define	K_UPARROW		128
-#define	K_DOWNARROW		129
-#define	K_LEFTARROW		130
-#define	K_RIGHTARROW	131
+constexpr int32_t KEY_BACKSPACE = 127;
+constexpr int32_t KEY_UP_ARROW = 128;
+constexpr int32_t KEY_DOWN_ARROW = 129;
+constexpr int32_t KEY_LEFT_ARROW = 130;
+constexpr int32_t KEY_RIGHT_ARROW = 131;
 
-#define	K_ALT			132
-#define	K_CTRL			133
-#define	K_SHIFT			134
-#define	K_F1			135
-#define	K_F2			136
-#define	K_F3			137
-#define	K_F4			138
-#define	K_F5			139
-#define	K_F6			140
-#define	K_F7			141
-#define	K_F8			142
-#define	K_F9			143
-#define	K_F10			144
-#define	K_F11			145
-#define	K_F12			146
-#define	K_INS			147
-#define	K_DEL			148
-#define	K_PGDN			149
-#define	K_PGUP			150
-#define	K_HOME			151
-#define	K_END			152
+constexpr int32_t KEY_ALT = 132;
+constexpr int32_t KEY_CONTROL = 133;
+constexpr int32_t KEY_SHIFT = 134;
+constexpr int32_t KEY_F1 = 135;
+constexpr int32_t KEY_F2 = 136;
+constexpr int32_t KEY_F3 = 137;
+constexpr int32_t KEY_F4 = 138;
+constexpr int32_t KEY_F5 = 139;
+constexpr int32_t KEY_F6 = 140;
+constexpr int32_t KEY_F7 = 141;
+constexpr int32_t KEY_F8 = 142;
+constexpr int32_t KEY_F9 = 143;
+constexpr int32_t KEY_F10 = 144;
+constexpr int32_t KEY_F11 = 145;
+constexpr int32_t KEY_F12 = 146;
+constexpr int32_t KEY_INSERT = 147;
+constexpr int32_t KEY_DELETE = 148;
+constexpr int32_t KEY_PAGE_DOWN = 149;
+constexpr int32_t KEY_PAGE_UP = 150;
+constexpr int32_t KEY_HOME = 151;
+constexpr int32_t KEY_END = 152;
 
-#define K_PAUSE			255
+constexpr int32_t KEY_PAUSE = 255;
 
 //
 // mouse buttons generate virtual keys
 //
-#define	K_MOUSE1		200
-#define	K_MOUSE2		201
-#define	K_MOUSE3		202
+constexpr int32_t KEY_MOUSE_1 = 200;
+constexpr int32_t KEY_MOUSE_2 = 201;
+constexpr int32_t KEY_MOUSE_3 = 202;
 
 //
 // joystick buttons
 //
-#define	K_JOY1			203
-#define	K_JOY2			204
-#define	K_JOY3			205
-#define	K_JOY4			206
+constexpr int32_t KEY_JOYSTICK_1 = 203;
+constexpr int32_t KEY_JOYSTICK_2 = 204;
+constexpr int32_t KEY_JOYSTICK_3 = 205;
+constexpr int32_t KEY_JOYSTICK_4 = 206;
 
 //
 // aux keys are for multi-buttoned joysticks to generate so they can use
 // the normal binding process
 //
-#define	K_AUX1			207
-#define	K_AUX2			208
-#define	K_AUX3			209
-#define	K_AUX4			210
-#define	K_AUX5			211
-#define	K_AUX6			212
-#define	K_AUX7			213
-#define	K_AUX8			214
-#define	K_AUX9			215
-#define	K_AUX10			216
-#define	K_AUX11			217
-#define	K_AUX12			218
-#define	K_AUX13			219
-#define	K_AUX14			220
-#define	K_AUX15			221
-#define	K_AUX16			222
-#define	K_AUX17			223
-#define	K_AUX18			224
-#define	K_AUX19			225
-#define	K_AUX20			226
-#define	K_AUX21			227
-#define	K_AUX22			228
-#define	K_AUX23			229
-#define	K_AUX24			230
-#define	K_AUX25			231
-#define	K_AUX26			232
-#define	K_AUX27			233
-#define	K_AUX28			234
-#define	K_AUX29			235
-#define	K_AUX30			236
-#define	K_AUX31			237
-#define	K_AUX32			238
+constexpr int32_t KEY_AUXILIARY_1 = 207;
+constexpr int32_t KEY_AUXILIARY_2 = 208;
+constexpr int32_t KEY_AUXILIARY_3 = 209;
+constexpr int32_t KEY_AUXILIARY_4 = 210;
+constexpr int32_t KEY_AUXILIARY_5 = 211;
+constexpr int32_t KEY_AUXILIARY_6 = 212;
+constexpr int32_t KEY_AUXILIARY_7 = 213;
+constexpr int32_t KEY_AUXILIARY_8 = 214;
+constexpr int32_t KEY_AUXILIARY_9 = 215;
+constexpr int32_t KEY_AUXILIARY_10 = 216;
+constexpr int32_t KEY_AUXILIARY_11 = 217;
+constexpr int32_t KEY_AUXILIARY_12 = 218;
+constexpr int32_t KEY_AUXILIARY_13 = 219;
+constexpr int32_t KEY_AUXILIARY_14 = 220;
+constexpr int32_t KEY_AUXILIARY_15 = 221;
+constexpr int32_t KEY_AUXILIARY_16 = 222;
+constexpr int32_t KEY_AUXILIARY_17 = 223;
+constexpr int32_t KEY_AUXILIARY_18 = 224;
+constexpr int32_t KEY_AUXILIARY_19 = 225;
+constexpr int32_t KEY_AUXILIARY_20 = 226;
+constexpr int32_t KEY_AUXILIARY_21 = 227;
+constexpr int32_t KEY_AUXILIARY_22 = 228;
+constexpr int32_t KEY_AUXILIARY_23 = 229;
+constexpr int32_t KEY_AUXILIARY_24 = 230;
+constexpr int32_t KEY_AUXILIARY_25 = 231;
+constexpr int32_t KEY_AUXILIARY_26 = 232;
+constexpr int32_t KEY_AUXILIARY_27 = 233;
+constexpr int32_t KEY_AUXILIARY_28 = 234;
+constexpr int32_t KEY_AUXILIARY_29 = 235;
+constexpr int32_t KEY_AUXILIARY_30 = 236;
+constexpr int32_t KEY_AUXILIARY_31 = 237;
+constexpr int32_t KEY_AUXILIARY_32 = 238;
 
 // JACK: Intellimouse(c) Mouse Wheel Support
 
-#define K_MWHEELUP		239
-#define K_MWHEELDOWN	240
+constexpr int32_t KEY_MOUSE_WHEEL_UP = 239;
+constexpr int32_t KEY_MOUSE_WHEEL_DOWN = 240;
 
+typedef enum {
+    KEY_DESTINATION_GAME,
+    KEY_DESTINATION_CONSOLE,
+    KEY_DESTINATION_MESSAGE,
+    KEY_DESTINATION_MENU
+} key_destination_t;
 
+extern key_destination_t key_destination;
+extern char *key_bindings[256];
+extern int32_t key_repeats[256];
+extern int32_t key_count; // incremented every key event
+extern int32_t key_last_press;
 
-typedef enum {key_game, key_console, key_message, key_menu} keydest_t;
+void key_event(int32_t key, bool down);
+void key_initialize(void);
+void key_bindings_write(FILE *file);
+void key_binding_set(int32_t key_number, const char *binding);
+void key_states_clear(void);
 
-extern keydest_t	key_dest;
-extern char *keybindings[256];
-extern	int		key_repeats[256];
-extern	int		key_count;			// incremented every key event
-extern	int		key_lastpress;
+extern char chat_buffer[32];
+extern bool team_message;
+extern char key_lines[32][COMMAND_LINE_MAX];
+extern int32_t key_line_position;
+extern int32_t edit_line;
 
-void Key_Event (int key, qboolean down);
-void Key_Init (void);
-void Key_WriteBindings (FILE *f);
-void Key_SetBinding (int keynum, char *binding);
-void Key_ClearStates (void);
-
+#endif

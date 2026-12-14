@@ -19,156 +19,163 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // sound.h -- client sound i/o functions
 
-#ifndef __SOUND__
-#define __SOUND__
+#ifndef SOUND_H
+#define SOUND_H
 
 // !!! if this is changed, it much be changed in asm_i386.h too !!!
-typedef struct
-{
-	int left;
-	int right;
-} portable_samplepair_t;
+typedef struct {
+    int32_t left;
+    int32_t right;
+} sound_sample_pair_t;
 
-typedef struct sfx_s
-{
-	char 	name[MAX_QPATH];
-	cache_user_t	cache;
-} sfx_t;
+typedef struct sound_effect_t {
+    char name[QUAKE_PATH_MAX];
+    cache_user_t cache;
+} sound_effect_t;
 
 // !!! if this is changed, it much be changed in asm_i386.h too !!!
-typedef struct
-{
-	int 	length;
-	int 	loopstart;
-	int 	speed;
-	int 	width;
-	int 	stereo;
-	byte	data[1];		// variable sized
-} sfxcache_t;
+typedef struct {
+    int32_t length;
+    int32_t loop_start;
+    int32_t speed;
+    int32_t width;
+    int32_t stereo;
+    uint8_t data[1]; // variable sized
+} sound_effect_cache_t;
 
-typedef struct
-{
-	qboolean		gamealive;
-	qboolean		soundalive;
-	qboolean		splitbuffer;
-	int				channels;
-	int				samples;				// mono samples in buffer
-	int				submission_chunk;		// don't mix less than this #
-	int				samplepos;				// in mono samples
-	int				samplebits;
-	int				speed;
-	unsigned char	*buffer;
+typedef struct {
+    bool game_alive;
+    bool sound_alive;
+    bool split_buffer;
+    int32_t channels;
+    int32_t samples;          // mono samples in buffer
+    int32_t submission_chunk; // don't mix less than this #
+    int32_t sample_position;  // in mono samples
+    int32_t sample_bits;
+    int32_t speed;
+    uint8_t *buffer;
 } dma_t;
 
 // !!! if this is changed, it much be changed in asm_i386.h too !!!
-typedef struct
-{
-	sfx_t	*sfx;			// sfx number
-	int		leftvol;		// 0-255 volume
-	int		rightvol;		// 0-255 volume
-	int		end;			// end time in global paintsamples
-	int 	pos;			// sample position in sfx
-	int		looping;		// where to loop, -1 = no looping
-	int		entnum;			// to allow overriding a specific sound
-	int		entchannel;		//
-	vec3_t	origin;			// origin of sound effect
-	vec_t	dist_mult;		// distance multiplier (attenuation/clipK)
-	int		master_vol;		// 0-255 master volume
-} channel_t;
+typedef struct {
+    sound_effect_t *sound_effect;           // sfx number
+    int32_t left_volume;                    // 0-255 volume
+    int32_t right_volume;                   // 0-255 volume
+    int32_t end;                            // end time in global paintsamples
+    int32_t position;                       // sample position in sfx
+    int32_t looping;                        // where to loop, -1 = no looping
+    int32_t entity_number;                  // to allow overriding a specific sound
+    int32_t entity_channel;                 //
+    vector_3_t origin;                      // origin of sound effect
+    vector_component_t distance_multiplier; // distance multiplier (attenuation/clipK)
+    int32_t master_volume;                  // 0-255 master volume
+} sound_channel_t;
 
-typedef struct
-{
-	int		rate;
-	int		width;
-	int		channels;
-	int		loopstart;
-	int		samples;
-	int		dataofs;		// chunk starts this many bytes from file start
-} wavinfo_t;
+typedef struct {
+    int32_t rate;
+    int32_t width;
+    int32_t channels;
+    int32_t loop_start;
+    int32_t samples;
+    int32_t data_offset; // chunk starts this many bytes from file start
+} wave_info_t;
 
-void S_Init (void);
-void S_Startup (void);
-void S_Shutdown (void);
-void S_StartSound (int entnum, int entchannel, sfx_t *sfx, vec3_t origin, float fvol,  float attenuation);
-void S_StaticSound (sfx_t *sfx, vec3_t origin, float vol, float attenuation);
-void S_StopSound (int entnum, int entchannel);
-void S_StopAllSounds(qboolean clear);
-void S_ClearBuffer (void);
-void S_Update (vec3_t origin, vec3_t v_forward, vec3_t v_right, vec3_t v_up);
-void S_ExtraUpdate (void);
+void sound_initialize(void);
+void sound_startup(void);
+void sound_shutdown(void);
+void sound_start(
+    int32_t entity_number,
+    int32_t entity_channel,
+    sound_effect_t *sound_effect,
+    vector_3_t origin,
+    float volume_fraction,
+    float attenuation
+);
+void sound_static_start(
+    sound_effect_t *sound_effect, vector_3_t origin, float volume, float attenuation
+);
+void sound_stop(int32_t entity_number, int32_t entity_channel);
+void sound_all_stop(bool clear);
+void sound_buffer_clear(void);
+void sound_update(
+    vector_3_t origin,
+    vector_3_t view_forward,
+    vector_3_t view_right_v_right,
+    vector_3_t view_up_v_up
+);
+void sound_extra_update(void);
 
-sfx_t *S_PrecacheSound (char *sample);
-void S_TouchSound (char *sample);
-void S_ClearPrecache (void);
-void S_BeginPrecaching (void);
-void S_EndPrecaching (void);
-void S_PaintChannels(int endtime);
-void S_InitPaintChannels (void);
+[[nodiscard]] sound_effect_t *sound_effect_precache(const char *name);
+void sound_touch(char *name);
+void sound_precache_clear(void);
+void sound_precaching_begin(void);
+void sound_precaching_end(void);
+void sound_channels_paint(int32_t end_time);
+void sound_paint_channels_initialize(void);
 
 // picks a channel based on priorities, empty slots, number of channels
-channel_t *SND_PickChannel(int entnum, int entchannel);
+[[nodiscard]] sound_channel_t *sound_channel_pick(int32_t entity_number, int32_t entity_channel);
 
 // spatializes a channel
-void SND_Spatialize(channel_t *ch);
+void sound_spatialize(sound_channel_t *channel);
 
 // initializes cycling through a DMA buffer and returns information on it
-qboolean SNDDMA_Init(void);
+[[nodiscard]] bool sound_dma_initialize(void);
 
 // gets the current DMA position
-int SNDDMA_GetDMAPos(void);
+[[nodiscard]] int32_t sound_dma_position_get(void);
 
 // shutdown the DMA xfer.
-void SNDDMA_Shutdown(void);
+void sound_dma_shutdown(void);
 
 // ====================================================================
 // User-setable variables
 // ====================================================================
 
-#define	MAX_CHANNELS			128
-#define	MAX_DYNAMIC_CHANNELS	8
+constexpr int32_t CHANNELS_MAX = 128;
+constexpr int32_t DYNAMIC_CHANNELS_MAX = 8;
 
+extern sound_channel_t channels[CHANNELS_MAX];
+// 0 to DYNAMIC_CHANNELS_MAX-1	= normal entity sounds
+// DYNAMIC_CHANNELS_MAX to DYNAMIC_CHANNELS_MAX + AMBIENT_SOUNDS_COUNT -1 = water, etc
+// DYNAMIC_CHANNELS_MAX + AMBIENT_SOUNDS_COUNT to channels_total = static sounds
 
-extern	channel_t   channels[MAX_CHANNELS];
-// 0 to MAX_DYNAMIC_CHANNELS-1	= normal entity sounds
-// MAX_DYNAMIC_CHANNELS to MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS -1 = water, etc
-// MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS to total_channels = static sounds
-
-extern	int			total_channels;
+extern int32_t channels_total;
 
 //
 // Fake dma is a synchronous faking of the DMA progress used for
-// isolating performance in the renderer.  The fakedma_updates is
-// number of times S_Update() is called per second.
+// isolating performance in the renderer.  The fake_dma_updates is
+// number of times sound_update() is called per second.
 //
 
-extern qboolean 		fakedma;
-extern int 			fakedma_updates;
-extern int		paintedtime;
-extern vec3_t listener_origin;
-extern vec3_t listener_forward;
-extern vec3_t listener_right;
-extern vec3_t listener_up;
-extern volatile dma_t *shm;
-extern volatile dma_t sn;
-extern vec_t sound_nominal_clip_dist;
+extern bool fake_dma;
+extern int32_t fake_dma_updates;
+extern int32_t painted_time;
+extern vector_3_t listener_origin;
+extern vector_3_t listener_forward;
+extern vector_3_t listener_right;
+extern vector_3_t listener_up;
+extern volatile dma_t *shared_memory;
+extern volatile dma_t sound_dma_state;
+extern vector_component_t sound_nominal_clip_distance;
 
-extern	cvar_t loadas8bit;
-extern	cvar_t bgmvolume;
-extern	cvar_t volume;
+extern console_variable_t load_as_8_bit;
+extern console_variable_t background_music_volume;
+extern console_variable_t sound_volume;
 
-extern qboolean	snd_initialized;
+extern bool sound_initialized;
 
-extern int		snd_blocked;
+extern int32_t sound_blocked;
 
-void S_LocalSound (char *s);
-sfxcache_t *S_LoadSound (sfx_t *s);
+void sound_local_play(const char *sound);
+[[nodiscard]] sound_effect_cache_t *sound_load(sound_effect_t *sound_effect);
 
-wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength);
+[[nodiscard]] wave_info_t wave_info_get(char *name, uint8_t *wave, int32_t wave_length);
 
-void SND_InitScaletable (void);
-void SNDDMA_Submit(void);
+void sound_scale_table_initialize(void);
+void sound_dma_submit(void);
 
-void S_AmbientOff (void);
-void S_AmbientOn (void);
+void sound_ambient_off(void);
+void sound_ambient_on(void);
 
 #endif

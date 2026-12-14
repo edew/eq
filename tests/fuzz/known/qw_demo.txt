@@ -1,2 +1,0 @@
-crash:stack-buffer-overflow Sbar_DrawInventory@sbar.c Sbar_Draw@sbar.c SCR_UpdateScreen@gl_screen.c	tests/fuzz/crashes/qw_demo/0793bd13287f
-crash:timeout R_RenderBrushPoly@gl_rsurf.c DrawTextureChains@gl_rsurf.c R_DrawWorld@gl_rsurf.c	tests/fuzz/crashes/qw_demo/1ec4105d0999

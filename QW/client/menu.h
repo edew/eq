@@ -18,24 +18,25 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#ifndef MENU_H
+#define MENU_H
+
 //
-// the net drivers should just set the apropriate bits in m_activenet,
+// the net drivers should just set the apropriate bits in menu_active_network,
 // instead of having the menu code look through their internal tables
 //
-#define	MNET_IPX		1
-#define	MNET_TCP		2
+constexpr int32_t MENU_NETWORK_IPX = 1;
+constexpr int32_t MENU_NETWORK_TCP = 2;
 
-extern	int	m_activenet;
+extern int32_t menu_active_network;
 
 //
 // menus
 //
-void M_Init (void);
-void M_Keydown (int key);
-void M_Draw (void);
-void M_ToggleMenu_f (void);
-qpic_t	*M_CachePic (char *path);
-void M_DrawTextBox (int x, int y, int width, int lines);
-void M_Menu_Quit_f (void);
+void menu_initialize(void);
+void menu_key_down(int32_t key);
+void menu_draw(void);
+[[nodiscard]] quake_picture_t *menu_picture_cache(char *path);
+void menu_text_box_draw(int32_t x, int32_t y, int32_t width, int32_t lines);
 
-
+#endif // MENU_H

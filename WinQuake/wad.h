@@ -23,53 +23,53 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //   TYPES
 //===============
 
-#define	CMP_NONE		0
-#define	CMP_LZSS		1
+#ifndef WAD_H
+#define WAD_H
 
-#define	TYP_NONE		0
-#define	TYP_LABEL		1
+constexpr int32_t COMPRESSION_NONE = 0;
+constexpr int32_t COMPRESSION_LZSS = 1;
 
-#define	TYP_LUMPY		64				// 64 + grab command number
-#define	TYP_PALETTE		64
-#define	TYP_QTEX		65
-#define	TYP_QPIC		66
-#define	TYP_SOUND		67
-#define	TYP_MIPTEX		68
+constexpr int32_t WAD_TYPE_NONE = 0;
+constexpr int32_t WAD_TYPE_LABEL = 1;
 
-typedef struct
-{
-	int			width, height;
-	byte		data[4];			// variably sized
-} qpic_t;
+constexpr int32_t WAD_TYPE_LUMPY = 64; // 64 + grab command number
+constexpr int32_t WAD_TYPE_PALETTE = 64;
+constexpr int32_t WAD_TYPE_QUAKE_TEXTURE = 65;
+constexpr int32_t WAD_TYPE_QUAKE_PICTURE = 66;
+constexpr int32_t WAD_TYPE_SOUND = 67;
+constexpr int32_t WAD_TYPE_MIP_TEXTURE = 68;
 
+typedef struct {
+    int32_t width, height;
+    uint8_t data[4]; // variably sized
+} quake_picture_t;
 
+typedef struct {
+    char identification[4]; // should be WAD2 or 2DAW
+    int32_t lumps_count;
+    int32_t info_table_offset;
+} wad_info_t;
 
-typedef struct
-{
-	char		identification[4];		// should be WAD2 or 2DAW
-	int			numlumps;
-	int			infotableofs;
-} wadinfo_t;
+typedef struct {
+    int32_t file_position;
+    int32_t disk_size;
+    int32_t size; // uncompressed
+    char type;
+    char compression;
+    char pad_1, pad_2;
+    char name[16]; // must be null terminated
+} lump_info_t;
 
-typedef struct
-{
-	int			filepos;
-	int			disksize;
-	int			size;					// uncompressed
-	char		type;
-	char		compression;
-	char		pad1, pad2;
-	char		name[16];				// must be null terminated
-} lumpinfo_t;
+extern int32_t wad_lumps_count;
+extern lump_info_t *wad_lumps;
+extern uint8_t *wad_base;
 
-extern	int			wad_numlumps;
-extern	lumpinfo_t	*wad_lumps;
-extern	byte		*wad_base;
+void wad_file_load(const char *file_name);
+void wad_name_cleanup(const char *input, char *output);
+[[nodiscard]] lump_info_t *wad_lump_info_get(const char *name);
+[[nodiscard]] void *wad_lump_name_get(const char *name);
+[[nodiscard]] void *wad_lump_number_get(int32_t number);
 
-void	W_LoadWadFile (char *filename);
-void	W_CleanupName (char *in, char *out);
-lumpinfo_t	*W_GetLumpinfo (char *name);
-void	*W_GetLumpName (char *name);
-void	*W_GetLumpNum (int num);
+void picture_swap(quake_picture_t *picture);
 
-void SwapPic (qpic_t *pic);
+#endif

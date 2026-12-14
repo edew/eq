@@ -17,167 +17,155 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
-// comndef.h  -- general definitions
+// common.h  -- general definitions
 
-#if !defined BYTE_DEFINED
-typedef unsigned char 		byte;
-#define BYTE_DEFINED 1
-#endif
+#ifndef COMMON_H
+#define COMMON_H
 
-#undef true
-#undef false
-
-typedef enum {false, true}	qboolean;
+#include <stddef.h>
+#include <stdint.h>
 
 //============================================================================
 
-typedef struct sizebuf_s
-{
-	qboolean	allowoverflow;	// if false, do a Sys_Error
-	qboolean	overflowed;		// set to true if the buffer size failed
-	byte	*data;
-	int		maxsize;
-	int		cursize;
-} sizebuf_t;
+typedef struct sized_buffer_t {
+    bool allow_overflow; // if false, do a system_error
+    bool overflowed;     // set to true if the buffer size failed
+    uint8_t *data;
+    int32_t size_max;
+    int32_t size_current;
+} sized_buffer_t;
 
-void SZ_Alloc (sizebuf_t *buf, int startsize);
-void SZ_Free (sizebuf_t *buf);
-void SZ_Clear (sizebuf_t *buf);
-void *SZ_GetSpace (sizebuf_t *buf, int length);
-void SZ_Write (sizebuf_t *buf, void *data, int length);
-void SZ_Print (sizebuf_t *buf, char *data);	// strcats onto the sizebuf
-
-//============================================================================
-
-typedef struct link_s
-{
-	struct link_s	*prev, *next;
-} link_t;
-
-
-void ClearLink (link_t *l);
-void RemoveLink (link_t *l);
-void InsertLinkBefore (link_t *l, link_t *before);
-void InsertLinkAfter (link_t *l, link_t *after);
-
-// (type *)STRUCT_FROM_LINK(link_t *link, type, member)
-// ent = STRUCT_FROM_LINK(link,entity_t,order)
-// FIXME: remove this mess!
-#define	STRUCT_FROM_LINK(l,t,m) ((t *)((byte *)l - (int)&(((t *)0)->m)))
+void sized_buffer_allocate(sized_buffer_t *buffer, int32_t start_size);
+void sized_buffer_free(sized_buffer_t *buffer);
+void sized_buffer_clear(sized_buffer_t *buffer);
+[[nodiscard]] void *sized_buffer_space_get(sized_buffer_t *buffer, int32_t length);
+void sized_buffer_write(sized_buffer_t *buffer, const void *data, int32_t length);
+void sized_buffer_print(sized_buffer_t *buffer, const char *data); // strcats onto the sizebuf
 
 //============================================================================
 
-#ifndef NULL
-#define NULL ((void *)0)
-#endif
+typedef struct list_link_t {
+    struct list_link_t *previous, *next;
+} list_link_t;
 
-#define Q_MAXCHAR ((char)0x7f)
-#define Q_MAXSHORT ((short)0x7fff)
-#define Q_MAXINT	((int)0x7fffffff)
-#define Q_MAXLONG ((int)0x7fffffff)
-#define Q_MAXFLOAT ((int)0x7fffffff)
-
-#define Q_MINCHAR ((char)0x80)
-#define Q_MINSHORT ((short)0x8000)
-#define Q_MININT 	((int)0x80000000)
-#define Q_MINLONG ((int)0x80000000)
-#define Q_MINFLOAT ((int)0x7fffffff)
+void link_clear(list_link_t *link);
+void link_remove(list_link_t *link);
+void link_before_insert(list_link_t *link, list_link_t *before);
+void link_after_insert(list_link_t *link, list_link_t *after);
 
 //============================================================================
 
-extern	qboolean		bigendien;
+extern bool big_endian;
 
-extern	short	(*BigShort) (short l);
-extern	short	(*LittleShort) (short l);
-extern	int	(*BigLong) (int l);
-extern	int	(*LittleLong) (int l);
-extern	float	(*BigFloat) (float l);
-extern	float	(*LittleFloat) (float l);
-
-//============================================================================
-
-void MSG_WriteChar (sizebuf_t *sb, int c);
-void MSG_WriteByte (sizebuf_t *sb, int c);
-void MSG_WriteShort (sizebuf_t *sb, int c);
-void MSG_WriteLong (sizebuf_t *sb, int c);
-void MSG_WriteFloat (sizebuf_t *sb, float f);
-void MSG_WriteString (sizebuf_t *sb, char *s);
-void MSG_WriteCoord (sizebuf_t *sb, float f);
-void MSG_WriteAngle (sizebuf_t *sb, float f);
-
-extern	int			msg_readcount;
-extern	qboolean	msg_badread;		// set if a read goes beyond end of message
-
-void MSG_BeginReading (void);
-int MSG_ReadChar (void);
-int MSG_ReadByte (void);
-int MSG_ReadShort (void);
-int MSG_ReadLong (void);
-float MSG_ReadFloat (void);
-char *MSG_ReadString (void);
-
-float MSG_ReadCoord (void);
-float MSG_ReadAngle (void);
+[[nodiscard]] int16_t endian_big_short(int16_t value);
+[[nodiscard]] int16_t endian_little_short(int16_t value);
+[[nodiscard]] int32_t endian_big_long(int32_t value);
+[[nodiscard]] int32_t endian_little_long(int32_t value);
+[[nodiscard]] float endian_big_float(float value);
+[[nodiscard]] float endian_little_float(float value);
 
 //============================================================================
 
-void Q_memset (void *dest, int fill, int count);
-void Q_memcpy (void *dest, void *src, int count);
-int Q_memcmp (void *m1, void *m2, int count);
-void Q_strcpy (char *dest, char *src);
-void Q_strncpy (char *dest, char *src, int count);
-int Q_strlen (char *str);
-char *Q_strrchr (char *s, char c);
-void Q_strcat (char *dest, char *src);
-int Q_strcmp (char *s1, char *s2);
-int Q_strncmp (char *s1, char *s2, int count);
-int Q_strcasecmp (char *s1, char *s2);
-int Q_strncasecmp (char *s1, char *s2, int n);
-int	Q_atoi (char *str);
-float Q_atof (char *str);
+void message_char_write(sized_buffer_t *buffer, int32_t character);
+void message_byte_write(sized_buffer_t *buffer, int32_t character);
+void message_short_write(sized_buffer_t *buffer, int32_t character);
+void message_long_write(sized_buffer_t *buffer, int32_t character);
+void message_float_write(sized_buffer_t *buffer, float value);
+void message_string_write(sized_buffer_t *buffer, const char *string);
+void message_coordinate_write(sized_buffer_t *buffer, float value);
+void message_angle_write(sized_buffer_t *buffer, float value);
+
+extern int32_t message_read_position;
+extern bool message_bad_read; // set if a read goes beyond end of message
+
+void message_reading_begin(void);
+[[nodiscard]] int32_t message_char_read(void);
+[[nodiscard]] int32_t message_byte_read(void);
+[[nodiscard]] int32_t message_short_read(void);
+[[nodiscard]] int32_t message_long_read(void);
+[[nodiscard]] float message_float_read(void);
+[[nodiscard]] char *message_string_read(void);
+
+[[nodiscard]] float message_coordinate_read(void);
+[[nodiscard]] float message_angle_read(void);
 
 //============================================================================
 
-extern	char		com_token[1024];
-extern	qboolean	com_eof;
+void memory_set(void *destination, int32_t fill, int32_t count);
+void memory_copy(void *destination, const void *source, int32_t count);
+[[nodiscard]] int32_t memory_compare(void *first, void *second, int32_t count);
+void string_copy(char *destination, const char *source);
+void string_copy_limited(char *destination, const char *source, int32_t count);
+[[nodiscard]] int32_t string_length(const char *string);
+[[nodiscard]] char *string_find_last_character(char *string, char character);
+void string_concatenate(char *destination, const char *source);
+[[nodiscard]] int32_t string_compare(const char *string_1, const char *string_2);
+[[nodiscard]] int32_t string_compare_limited(char *string_1, const char *string_2, int32_t count);
+[[nodiscard]] int32_t string_compare_case_insensitive(const char *string_1, const char *string_2);
+[[nodiscard]] int32_t
+string_compare_case_insensitive_limited(const char *string_1, const char *string_2, int32_t count);
+[[nodiscard]] int32_t string_to_integer(const char *string);
+[[nodiscard]] float string_to_float(const char *string);
+// Decimal text to a number, as the C library's atoi and atof read it.
+[[nodiscard]] int32_t string_decimal_to_integer(const char *string);
+[[nodiscard]] double string_decimal_to_float(const char *string);
 
-char *COM_Parse (char *data);
+//============================================================================
 
+extern char token_buffer[1024];
+extern bool token_end_of_file;
 
-extern	int		com_argc;
-extern	char	**com_argv;
+[[nodiscard]] const char *token_parse(const char *data);
 
-int COM_CheckParm (char *parm);
-void COM_Init (char *path);
-void COM_InitArgv (int argc, char **argv);
+extern int32_t command_line_argument_count;
+// Room for the arguments, the safe-mode switches argument_initialize may add, and
+// the terminating dummy entry
+constexpr int32_t SAFE_ARGUMENT_VALUES_COUNT_MAX = 7;
+constexpr int32_t COMMAND_LINE_ARGUMENT_VALUES_CAPACITY =
+    COMMAND_LINE_ARGUMENT_VALUES_MAX + SAFE_ARGUMENT_VALUES_COUNT_MAX + 1;
+extern const char *command_line_argument_values[COMMAND_LINE_ARGUMENT_VALUES_CAPACITY];
 
-char *COM_SkipPath (char *pathname);
-void COM_StripExtension (char *in, char *out);
-void COM_FileBase (char *in, char *out);
-void COM_DefaultExtension (char *path, char *extension);
+[[nodiscard]] int32_t argument_find(const char *parameter);
+void common_initialize(const char *path);
+// argument_values is main()'s argv: the C runtime fixes its type, so this
+// pointer-to-pointer stays; the arguments are copied into
+// command_line_argument_values.
+void argument_initialize(int32_t argument_count, const char **argument_values);
 
-char	*va(char *format, ...);
+[[nodiscard]] char *path_skip(char *path_name);
+void path_extension_strip(char *input, char *output);
+void path_file_base(const char *input, char *output, int32_t output_size);
+void path_extension_default(char *path, const char *extension);
+
+[[nodiscard]] __attribute__((format(printf, 1, 2))) char *
+string_format_temporary(const char *format, ...);
 // does a varargs printf into a temp buffer
 
-
 //============================================================================
 
-extern int com_filesize;
-struct cache_user_s;
+extern int32_t file_size;
+struct cache_user_t;
 
-extern	char	com_gamedir[MAX_OSPATH];
+extern char file_game_directory[OPERATING_SYSTEM_PATH_MAX];
 
-void COM_WriteFile (char *filename, void *data, int len);
-int COM_OpenFile (char *filename, int *hndl);
-int COM_FOpenFile (char *filename, FILE **file);
-void COM_CloseFile (int h);
+void file_write(const char *file_name, void *data, int32_t length);
+[[nodiscard]] int32_t file_open(const char *file_name, int32_t *handle);
+[[nodiscard]] FILE *file_open_stdio(const char *file_name);
+void file_close(int32_t handle);
 
-byte *COM_LoadStackFile (char *path, void *buffer, int bufsize);
-byte *COM_LoadTempFile (char *path);
-byte *COM_LoadHunkFile (char *path);
-void COM_LoadCacheFile (char *path, struct cache_user_s *cu);
+[[nodiscard]] uint8_t *file_stack_load(const char *path, void *buffer, int32_t buffer_size);
+[[nodiscard]] uint8_t *file_temporary_load(const char *path);
+[[nodiscard]] uint8_t *file_hunk_load(const char *path);
+void file_cache_load(char *path, struct cache_user_t *cache_user);
 
+extern struct console_variable_t registered;
 
-extern	struct cvar_s	registered;
+extern bool standard_quake, rogue, hipnotic;
 
-extern qboolean		standard_quake, rogue, hipnotic;
+typedef struct pack_archive_t pack_archive_t;
+typedef struct search_path_t search_path_t;
+
+extern search_path_t *file_search_paths;
+[[nodiscard]] pack_archive_t *pack_file_load(const char *pack_file);
+
+#endif

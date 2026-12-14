@@ -1,0 +1,90 @@
+# clang-tidy for sim/ and tests/ (the simulator, its engine-side link code and
+# the fuzz harnesses). tests/.clang-tidy is a copy: clang-tidy reads the
+# nearest file only. `make lint-sim` runs it with the clang static analyzer.
+#
+# Checks that are off, and why:
+#   misc-include-cleaner: wants every symbol's own header; the C library
+#     headers (stdio.h and friends) are included for whole families of calls.
+#   misc-const-correctness: stylistic; -Wall -Wextra -Wconversion already catch
+#     the mistakes that matter, and it fights smallest-scope declarations.
+#   misc-non-private-member-variables-in-classes: the simulator's structs are
+#     plain data (state of a World, wire layouts) with public fields by design.
+#   misc-use-anonymous-namespace: TigerStyle code uses `static` for file-local
+#     functions; namespaces are not used at all.
+#   misc-no-recursion stays on (rule: no recursion).
+#   readability-magic-numbers: sizes and protocol constants are named where
+#     they are shared; table values, ASCII and unit conversions are not.
+#   readability-function-cognitive-complexity, readability-function-size:
+#     the 60-line rule is checked by tools/metrics (brace to brace, after
+#     clang-format), which is the definition the style asks for.
+#   readability-identifier-length: kept on, with i, j, k, x, y, z exempt.
+#   readability-implicit-bool-conversion: kept, but conditions on pointers and
+#     integers are allowed (`if (pointer)`, `while (count)`).
+#   readability-uppercase-literal-suffix: kept.
+#   readability-math-missing-parentheses: formatting, not a defect.
+#   readability-use-std-min-max, readability-use-anyofallof: suggest the C++
+#     standard library, which is not available (and not allowed) here.
+#   bugprone-easily-swappable-parameters: every (pointer, length) pair and
+#     coordinate pair would trip it; the types are already fixed-width.
+#   performance-enum-size: protocol enums are plain int-sized constants.
+#   cert-err33-c is bugprone-unused-return-value for the C library: on.
+#   clang-analyzer-optin.performance.Padding: struct layouts are the wire
+#     protocol shared with the engines; they are not to be reordered.
+#   clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling:
+#     asks for the C11 Annex K functions (memcpy_s), which libc does not have.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  misc-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -misc-include-cleaner,
+  -misc-const-correctness,
+  -misc-non-private-member-variables-in-classes,
+  -misc-use-anonymous-namespace,
+  -readability-magic-numbers,
+  -readability-function-cognitive-complexity,
+  -readability-function-size,
+  -readability-math-missing-parentheses,
+  -readability-use-std-min-max,
+  -readability-use-anyofallof,
+  -bugprone-easily-swappable-parameters,
+  -performance-enum-size,
+  -clang-analyzer-optin.performance.Padding,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|/)(sim|tests)/'
+FormatStyle: none
+CheckOptions:
+  readability-identifier-length.MinimumVariableNameLength: 2
+  readability-identifier-length.MinimumParameterNameLength: 2
+  readability-identifier-length.IgnoredVariableNames: '^[ijkxyz]$'
+  readability-identifier-length.IgnoredParameterNames: '^[ijkxyz]$'
+  readability-implicit-bool-conversion.AllowPointerConditions: true
+  readability-implicit-bool-conversion.AllowIntegerConditions: true
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.StructCase: lower_case
+  readability-identifier-naming.StructSuffix: _t
+  readability-identifier-naming.ClassCase: lower_case
+  readability-identifier-naming.ClassSuffix: _t
+  readability-identifier-naming.UnionCase: lower_case
+  readability-identifier-naming.UnionSuffix: _t
+  readability-identifier-naming.EnumCase: lower_case
+  readability-identifier-naming.EnumSuffix: _t
+  readability-identifier-naming.TypedefCase: lower_case
+  readability-identifier-naming.TypedefSuffix: _t
+  readability-identifier-naming.TypeAliasCase: lower_case
+  readability-identifier-naming.TypeAliasSuffix: _t
+  readability-identifier-naming.TemplateParameterCase: lower_case
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.MemberCase: lower_case
+  readability-identifier-naming.EnumConstantCase: lower_case
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

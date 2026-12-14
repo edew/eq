@@ -17,14 +17,21 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef VIEW_H
+#define VIEW_H
+
 // view.h
 
-extern	cvar_t		v_gamma;
-extern	cvar_t		lcd_x;
-extern float v_blend[4];
+extern console_variable_t view_gamma;
+extern console_variable_t lcd_x;
+extern float view_blend[4];
 
-void V_Init (void);
-void V_RenderView (void);
-float V_CalcRoll (vec3_t angles, vec3_t velocity);
-void V_UpdatePalette (void);
+void view_initialize(void);
+[[nodiscard]] float view_roll_from_velocity_calculate(vector_3_t angles, vector_3_t velocity);
 
+extern console_variable_t crosshair;
+extern console_variable_t crosshair_color;
+extern console_variable_t client_crosshair_x;
+extern console_variable_t client_crosshair_y;
+
+#endif // VIEW_H

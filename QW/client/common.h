@@ -17,199 +17,274 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef COMMON_H
+#define COMMON_H
+
 // comndef.h  -- general definitions
 
-typedef unsigned char 		byte;
-#define _DEF_BYTE_
+#include <stddef.h>
+#include <stdint.h>
 
-// KJB Undefined true and false defined in SciTech's DEBUG.H header
-#undef true
-#undef false
-
-typedef enum {false, true}	qboolean;
-
-#define	MAX_INFO_STRING	196
-#define	MAX_SERVERINFO_STRING	512
-#define	MAX_LOCALINFO_STRING	32768
+constexpr int32_t INFO_STRING_MAX = 196;
+constexpr int32_t SERVER_INFO_STRING_MAX = 512;
+constexpr int32_t LOCAL_INFO_STRING_MAX = 32768;
 
 //============================================================================
 
-typedef struct sizebuf_s
-{
-	qboolean	allowoverflow;	// if false, do a Sys_Error
-	qboolean	overflowed;		// set to true if the buffer size failed
-	byte	*data;
-	int		maxsize;
-	int		cursize;
-} sizebuf_t;
+typedef struct sized_buffer_t {
+    bool allow_overflow; // if false, do a system_error
+    bool overflowed;     // set to true if the buffer size failed
+    uint8_t *data;
+    int32_t size_max;
+    int32_t size_current;
+} sized_buffer_t;
 
-void SZ_Clear (sizebuf_t *buf);
-void *SZ_GetSpace (sizebuf_t *buf, int length);
-void SZ_Write (sizebuf_t *buf, void *data, int length);
-void SZ_Print (sizebuf_t *buf, char *data);	// strcats onto the sizebuf
-
-//============================================================================
-
-typedef struct link_s
-{
-	struct link_s	*prev, *next;
-} link_t;
-
-
-void ClearLink (link_t *l);
-void RemoveLink (link_t *l);
-void InsertLinkBefore (link_t *l, link_t *before);
-void InsertLinkAfter (link_t *l, link_t *after);
-
-// (type *)STRUCT_FROM_LINK(link_t *link, type, member)
-// ent = STRUCT_FROM_LINK(link,entity_t,order)
-// FIXME: remove this mess!
-#define	STRUCT_FROM_LINK(l,t,m) ((t *)((byte *)l - (int)&(((t *)0)->m)))
+void sized_buffer_clear(sized_buffer_t *buffer);
+[[nodiscard]] void *sized_buffer_space_get(sized_buffer_t *buffer, int32_t length);
+void sized_buffer_write(sized_buffer_t *buffer, const void *data, int32_t length);
+void sized_buffer_print(sized_buffer_t *buffer, const char *data); // strcats onto the sized_buffer
 
 //============================================================================
 
-#ifndef NULL
-#define NULL ((void *)0)
-#endif
+typedef struct list_link_t {
+    struct list_link_t *previous, *next;
+} list_link_t;
 
-#define Q_MAXCHAR ((char)0x7f)
-#define Q_MAXSHORT ((short)0x7fff)
-#define Q_MAXINT	((int)0x7fffffff)
-#define Q_MAXLONG ((int)0x7fffffff)
-#define Q_MAXFLOAT ((int)0x7fffffff)
-
-#define Q_MINCHAR ((char)0x80)
-#define Q_MINSHORT ((short)0x8000)
-#define Q_MININT 	((int)0x80000000)
-#define Q_MINLONG ((int)0x80000000)
-#define Q_MINFLOAT ((int)0x7fffffff)
+void link_clear(list_link_t *link_entry);
+void link_remove(list_link_t *link_entry);
+void link_before_insert(list_link_t *link_entry, list_link_t *before);
+void link_after_insert(list_link_t *link_entry, list_link_t *after);
 
 //============================================================================
 
-extern	qboolean		bigendien;
+constexpr char CHAR_VALUE_MAX = (static_cast<char>(0x7f));
+constexpr int16_t SHORT_VALUE_MAX = (static_cast<int16_t>(0x7fff));
+constexpr int32_t INTEGER_VALUE_MAX = (static_cast<int32_t>(0x7fffffff));
+constexpr int32_t LONG_VALUE_MAX = (static_cast<int32_t>(0x7fffffff));
+constexpr int32_t FLOAT_VALUE_MAX = (static_cast<int32_t>(0x7fffffff));
 
-extern	short	(*BigShort) (short l);
-extern	short	(*LittleShort) (short l);
-extern	int	(*BigLong) (int l);
-extern	int	(*LittleLong) (int l);
-extern	float	(*BigFloat) (float l);
-extern	float	(*LittleFloat) (float l);
-
-//============================================================================
-
-struct usercmd_s;
-
-extern struct usercmd_s nullcmd;
-
-void MSG_WriteChar (sizebuf_t *sb, int c);
-void MSG_WriteByte (sizebuf_t *sb, int c);
-void MSG_WriteShort (sizebuf_t *sb, int c);
-void MSG_WriteLong (sizebuf_t *sb, int c);
-void MSG_WriteFloat (sizebuf_t *sb, float f);
-void MSG_WriteString (sizebuf_t *sb, char *s);
-void MSG_WriteCoord (sizebuf_t *sb, float f);
-void MSG_WriteAngle (sizebuf_t *sb, float f);
-void MSG_WriteAngle16 (sizebuf_t *sb, float f);
-void MSG_WriteDeltaUsercmd (sizebuf_t *sb, struct usercmd_s *from, struct usercmd_s *cmd);
-
-extern	int			msg_readcount;
-extern	qboolean	msg_badread;		// set if a read goes beyond end of message
-
-void MSG_BeginReading (void);
-int MSG_GetReadCount(void);
-int MSG_ReadChar (void);
-int MSG_ReadByte (void);
-int MSG_ReadShort (void);
-int MSG_ReadLong (void);
-float MSG_ReadFloat (void);
-char *MSG_ReadString (void);
-char *MSG_ReadStringLine (void);
-
-float MSG_ReadCoord (void);
-float MSG_ReadAngle (void);
-float MSG_ReadAngle16 (void);
-void MSG_ReadDeltaUsercmd (struct usercmd_s *from, struct usercmd_s *cmd);
+constexpr char CHAR_VALUE_MIN = (static_cast<char>(0x80));
+constexpr int16_t SHORT_VALUE_MIN = (static_cast<int16_t>(0x8000));
+constexpr int32_t INTEGER_VALUE_MIN = (static_cast<int32_t>(0x80000000));
+constexpr int32_t LONG_VALUE_MIN = (static_cast<int32_t>(0x80000000));
+constexpr int32_t FLOAT_VALUE_MIN = (static_cast<int32_t>(0x7fffffff));
 
 //============================================================================
 
-#define Q_memset(d, f, c) memset((d), (f), (c))
-#define Q_memcpy(d, s, c) memcpy((d), (s), (c))
-#define Q_memcmp(m1, m2, c) memcmp((m1), (m2), (c))
-#define Q_strcpy(d, s) strcpy((d), (s))
-#define Q_strncpy(d, s, n) strncpy((d), (s), (n))
-#define Q_strlen(s) ((int)strlen(s))
-#define Q_strrchr(s, c) strrchr((s), (c))
-#define Q_strcat(d, s) strcat((d), (s))
-#define Q_strcmp(s1, s2) strcmp((s1), (s2))
-#define Q_strncmp(s1, s2, n) strncmp((s1), (s2), (n))
+extern bool big_endian;
 
-
-#define Q_strcasecmp(s1, s2) strcasecmp((s1), (s2))
-#define Q_strncasecmp(s1, s2, n) strncasecmp((s1), (s2), (n))
-
-
-int	Q_atoi (char *str);
-float Q_atof (char *str);
-
-
+[[nodiscard]] int16_t endian_big_short(int16_t length);
+[[nodiscard]] int16_t endian_little_short(int16_t length);
+[[nodiscard]] int32_t endian_big_long(int32_t length);
+[[nodiscard]] int32_t endian_little_long(int32_t length);
+[[nodiscard]] float endian_big_float(float factor);
+[[nodiscard]] float endian_little_float(float factor);
 
 //============================================================================
 
-extern	char		com_token[1024];
-extern	qboolean	com_eof;
+struct user_command_t;
 
-char *COM_Parse (char *data);
+extern struct user_command_t null_command;
 
+void message_char_write(sized_buffer_t *sized_buffer, int32_t character);
+void message_byte_write(sized_buffer_t *sized_buffer, int32_t character);
+void message_short_write(sized_buffer_t *sized_buffer, int32_t character);
+void message_long_write(sized_buffer_t *sized_buffer, int32_t character);
+void message_float_write(sized_buffer_t *sized_buffer, float factor);
+void message_string_write(sized_buffer_t *sized_buffer, const char *string);
+void message_coordinate_write(sized_buffer_t *sized_buffer, float factor);
+void message_angle_write(sized_buffer_t *sized_buffer, float factor);
+void message_angle_16_write(sized_buffer_t *sized_buffer, float factor);
+void message_delta_user_command_write(
+    sized_buffer_t *sized_buffer, struct user_command_t *from, struct user_command_t *command
+);
 
-extern	int		com_argc;
-extern	char	**com_argv;
+extern int32_t message_read_position;
+extern bool message_bad_read; // set if a read goes beyond end of message
 
-int COM_CheckParm (char *parm);
-void COM_AddParm (char *parm);
+void message_reading_begin(void);
+[[nodiscard]] int32_t message_read_count_get(void);
+[[nodiscard]] int32_t message_char_read(void);
+[[nodiscard]] int32_t message_byte_read(void);
+[[nodiscard]] int32_t message_short_read(void);
+[[nodiscard]] int32_t message_long_read(void);
+[[nodiscard]] float message_float_read(void);
+[[nodiscard]] char *message_string_read(void);
+[[nodiscard]] char *message_string_line_read(void);
 
-void COM_Init (void);
-void COM_InitArgv (int argc, char **argv);
+[[nodiscard]] float message_coordinate_read(void);
+[[nodiscard]] float message_angle_read(void);
+[[nodiscard]] float message_angle_16_read(void);
+void message_delta_user_command_read(struct user_command_t *from, struct user_command_t *move);
 
-char *COM_SkipPath (char *pathname);
-void COM_StripExtension (char *in, char *out);
-void COM_FileBase (char *in, char *out);
-void COM_DefaultExtension (char *path, char *extension);
+//============================================================================
 
-char	*va(char *format, ...);
+inline void memory_set(
+    void *destination,
+    int32_t value,
+    int32_t count,
+    const char *location_file = __builtin_FILE(),
+    int32_t location_line = __builtin_LINE()
+) {
+    assert_true(destination != nullptr, location_file, location_line);
+    assert_true(count >= 0, location_file, location_line);
+    memory_set(destination, value, static_cast<size_t>(count), location_file, location_line);
+}
+
+inline void memory_copy(
+    void *destination,
+    const void *source,
+    int32_t count,
+    const char *location_file = __builtin_FILE(),
+    int32_t location_line = __builtin_LINE()
+) {
+    assert_true(destination != nullptr, location_file, location_line);
+    assert_true(count >= 0, location_file, location_line);
+    memory_copy(destination, source, static_cast<size_t>(count), location_file, location_line);
+}
+
+[[nodiscard]] inline int32_t memory_compare(const void *first, const void *second, size_t count) {
+    assert_true(first != nullptr && second != nullptr);
+    assert_true(count > 0);
+    return memcmp(first, second, count);
+}
+
+inline void string_copy_limit(char *destination, const char *source, size_t count) {
+    assert_true(destination != nullptr && source != nullptr);
+    assert_true(count > 0);
+    string_copy_count(destination, source, count);
+}
+
+[[nodiscard]] inline int32_t string_length(const char *string) {
+    assert_true(string != nullptr);
+    const int32_t length = static_cast<int32_t>(strlen(string));
+    assert_true(length >= 0);
+    return length;
+}
+
+[[nodiscard]] inline const char *string_find_last(const char *string, int32_t character) {
+    assert_true(string != nullptr);
+    assert_true(character >= 0 && character <= 255);
+    return strrchr(string, character);
+}
+
+[[nodiscard]] inline int32_t string_compare(const char *first, const char *second) {
+    assert_true(first != nullptr);
+    assert_true(second != nullptr);
+    return strcmp(first, second);
+}
+
+[[nodiscard]] inline int32_t
+string_compare_limit(const char *first, const char *second, int32_t count) {
+    assert_true(first != nullptr && second != nullptr);
+    assert_true(count >= 0);
+    return strncmp(first, second, static_cast<size_t>(count));
+}
+
+[[nodiscard]] inline int32_t
+string_compare_case_insensitive(const char *first, const char *second) {
+    assert_true(first != nullptr);
+    assert_true(second != nullptr);
+    return strcasecmp(first, second);
+}
+
+[[nodiscard]] inline int32_t
+string_compare_case_insensitive_limit(const char *first, const char *second, size_t count) {
+    assert_true(first != nullptr && second != nullptr);
+    assert_true(count > 0);
+    return strncasecmp(first, second, count);
+}
+
+[[nodiscard]] int32_t string_to_integer(const char *string);
+[[nodiscard]] float string_to_float(const char *string);
+
+//============================================================================
+
+extern char token_buffer[1024];
+extern bool token_end_of_file;
+
+[[nodiscard]] const char *token_parse(const char *data);
+
+extern int32_t command_line_argument_count;
+constexpr int32_t COMMAND_LINE_ARGUMENT_VALUES_MAX = 50;
+// room for the -safe switches and a final dummy
+constexpr int32_t COMMAND_LINE_ARGUMENT_VALUES_CAPACITY = COMMAND_LINE_ARGUMENT_VALUES_MAX + 6 + 1;
+extern const char *command_line_argument_values[COMMAND_LINE_ARGUMENT_VALUES_CAPACITY];
+
+[[nodiscard]] int32_t argument_find(const char *parameter);
+void argument_add(const char *parameter);
+
+void common_initialize(void);
+void argument_initialize(int32_t argument_count, const char **argument_values);
+
+[[nodiscard]] char *path_skip(char *path_name);
+void path_extension_strip(char *input, char *output);
+void path_file_base(const char *input, char *output, int32_t output_capacity);
+void path_extension_default(char *path, int32_t path_capacity, const char *extension);
+
+[[nodiscard]] __attribute__((format(printf, 1, 2))) char *
+string_format_temporary(const char *format, ...);
 // does a varargs printf into a temp buffer
 
-
 //============================================================================
 
-extern int com_filesize;
-struct cache_user_s;
+extern int32_t file_size;
+struct cache_user_t;
 
-extern	char	com_gamedir[MAX_OSPATH];
+extern char file_game_directory[OPERATING_SYSTEM_PATH_MAX];
 
-void COM_WriteFile (char *filename, void *data, int len);
-int COM_FOpenFile (char *filename, FILE **file);
-void COM_CloseFile (FILE *h);
+void file_write(const char *file_name, void *data, int32_t length);
 
-byte *COM_LoadStackFile (char *path, void *buffer, int bufsize);
-byte *COM_LoadTempFile (char *path);
-byte *COM_LoadHunkFile (char *path);
-void COM_LoadCacheFile (char *path, struct cache_user_s *cu);
-void COM_CreatePath (char *path);
-void COM_Gamedir (char *dir);
+// What opening a file gives back: the handle (NULL if there is none) and the
+// file's size in bytes, -1 if there is none.
+typedef struct {
+    FILE *file;
+    int32_t size;
+} file_open_result_t;
 
-extern	struct cvar_s	registered;
-extern qboolean		standard_quake, rogue, hipnotic;
+[[nodiscard]] file_open_result_t file_open_stdio(const char *file_name);
 
-char *Info_ValueForKey (char *s, char *key);
-void Info_RemoveKey (char *s, char *key);
-void Info_RemovePrefixedKeys (char *start, char prefix);
-void Info_SetValueForKey (char *s, char *key, char *value, int maxsize);
-void Info_SetValueForStarKey (char *s, char *key, char *value, int maxsize);
-void Info_Print (char *s);
+[[nodiscard]] uint8_t *file_stack_load(const char *path, void *buffer, int32_t buffer_size);
+[[nodiscard]] uint8_t *file_temporary_load(const char *path);
+[[nodiscard]] uint8_t *file_hunk_load(const char *path);
+void file_cache_load(char *path, struct cache_user_t *cache_user);
+void path_create(char *path);
+void game_directory_set(char *directory);
 
-unsigned Com_BlockChecksum (void *buffer, int length);
-void Com_BlockFullChecksum (void *buffer, int len, unsigned char *outbuf);
-byte	COM_BlockSequenceCheckByte (byte *base, int length, int sequence, unsigned mapchecksum);
-byte	COM_BlockSequenceCRCByte (byte *base, int length, int sequence);
+extern struct console_variable_t registered;
+extern bool standard_quake, rogue, hipnotic;
 
-int build_number( void );
+[[nodiscard]] char *info_value_get(char *string, const char *key);
+void info_key_remove(char *string, const char *key);
+void info_keys_remove_prefixed(char *start, char prefix);
+void info_value_set(char *string, const char *key, const char *value, int32_t size_max);
+void info_value_set_star(char *string, const char *key, const char *value, int32_t size_max);
+void info_print(char *string);
+
+#include "md4.h"
+void block_checksum_full(void *buffer, int32_t length, uint8_t *out_buffer);
+[[nodiscard]] uint8_t
+block_sequence_check_byte(uint8_t *base, int32_t length, int32_t sequence, uint32_t map_check_sum);
+[[nodiscard]] uint8_t block_sequence_crc_byte(uint8_t *base, int32_t length, int32_t sequence);
+
+[[nodiscard]] int32_t build_number_get(void);
+
+// Where glqwcl and qwsv differ, common.cpp calls these. common_client.cpp
+// defines them for glqwcl and common_server.cpp for qwsv; the Makefile links
+// one of the two into each program.
+
+// glqwcl refuses to run with modified data files and no registered data;
+// qwsv accepts both.
+void common_shareware_check(bool files_modified);
+// glqwcl shows the disc icon while a file loads; qwsv does nothing.
+void common_disc_icon_begin(void);
+void common_disc_icon_end(void);
+// Returns the byte to store for a character of an info string value, or -1 to
+// drop it. glqwcl strips high bits except in "name"; qwsv strips them unless
+// sv_highchars is set.
+[[nodiscard]] int32_t info_character_filter(const char *key, int32_t character);
+
+extern int32_t file_from_pak;
+extern char game_directory_file[OPERATING_SYSTEM_PATH_MAX];
+
+#endif // COMMON_H

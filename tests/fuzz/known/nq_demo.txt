@@ -1,4 +1,2 @@
 # libFuzzer harness nq_demo: signature<TAB>note
-crash:timeout CL_PlayDemo_f@cl_demo.c	the CD-track line is read with getc until a newline, forever at EOF; the harness refuses such inputs
-crash:global-buffer-overflow CL_ParseBaseline@cl_parse.c CL_ParseServerMessage@cl_parse.c CL_ReadFromServer@cl_main.c	tests/fuzz/crashes/nq_demo/db288f7a6a63
-crash:global-buffer-overflow R_DrawParticles@r_part.c R_RenderScene@gl_rmain.c R_RenderView@gl_rmain.c	tests/fuzz/crashes/nq_demo/ea3a0d0c987a
+crash:global-buffer-overflow client_baseline_parse@client_parse.cpp client_server_message_parse@client_parse.cpp client_server_read@client_main.cpp	tests/fuzz/crashes/nq_demo/db288f7a6a63

@@ -21,26 +21,28 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //
 // console
 //
-extern int con_totallines;
-extern int con_backscroll;
-extern	qboolean con_forcedup;	// because no entities to refresh
-extern qboolean con_initialized;
-extern byte *con_chars;
-extern	int	con_notifylines;		// scan lines to clear for notify lines
+#ifndef CONSOLE_H
+#define CONSOLE_H
 
-void Con_DrawCharacter (int cx, int line, int num);
+extern int32_t console_lines_total;
+extern int32_t console_back_scroll;
+extern bool console_forced_up; // because no entities to refresh
+extern bool console_initialized;
+extern uint8_t *console_characters;
+extern int32_t console_notify_lines; // scan lines to clear for notify lines
 
-void Con_CheckResize (void);
-void Con_Init (void);
-void Con_DrawConsole (int lines, qboolean drawinput);
-void Con_Print (char *txt);
-void Con_Printf (char *fmt, ...);
-void Con_DPrintf (char *fmt, ...);
-void Con_SafePrintf (char *fmt, ...);
-void Con_Clear_f (void);
-void Con_DrawNotify (void);
-void Con_ClearNotify (void);
-void Con_ToggleConsole_f (void);
+void console_character_draw(int32_t center_x, int32_t line, int32_t number);
 
-void Con_NotifyBox (char *text);	// during startup for sound / cd warnings
+void console_resize_check(void);
+void console_initialize(void);
+void console_draw(int32_t lines, bool draw_input);
+void console_print(char *text);
+__attribute__((format(printf, 1, 2))) void console_printf(const char *format, ...);
+__attribute__((format(printf, 1, 2))) void console_debug_printf(const char *format, ...);
+__attribute__((format(printf, 1, 2))) void console_printf_safe(const char *format, ...);
+void console_notify_draw(void);
+void console_notify_clear(void);
 
+void console_notify_box(char *text); // during startup for sound / cd warnings
+
+#endif

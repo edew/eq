@@ -19,6 +19,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 /* crc.h */
 
-void CRC_Init(unsigned short *crcvalue);
-void CRC_ProcessByte(unsigned short *crcvalue, byte data);
-unsigned short CRC_Value(unsigned short crcvalue);
+#ifndef CRC_H
+#define CRC_H
+
+void crc_initialize(uint16_t *crc_value);
+void crc_byte_process(uint16_t *crc_value, uint8_t data);
+[[nodiscard]] uint16_t crc_value(uint16_t crc_value);
+
+#endif

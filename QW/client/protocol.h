@@ -17,17 +17,20 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef PROTOCOL_H
+#define PROTOCOL_H
+
 // protocol.h -- communications protocols
 
-#define	PROTOCOL_VERSION	28
+constexpr int32_t PROTOCOL_VERSION = 28;
 
-#define QW_CHECK_HASH 0x5157
+constexpr int32_t QUAKEWORLD_CHECK_HASH = 0x5157;
 
 //=========================================
 
-#define	PORT_CLIENT	27001
-#define	PORT_MASTER	27000
-#define	PORT_SERVER	27500
+constexpr int32_t PORT_CLIENT = 27001;
+constexpr int32_t PORT_MASTER = 27000;
+constexpr int32_t PORT_SERVER = 27500;
 
 //=========================================
 
@@ -37,201 +40,193 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // the second character will allways be \n if the message isn't a single
 // byte long (?? not true anymore?)
 
-#define	S2C_CHALLENGE		'c'
-#define	S2C_CONNECTION		'j'
-#define	A2A_PING			'k'	// respond with an A2A_ACK
-#define	A2A_ACK				'l'	// general acknowledgement without info
-#define	A2A_NACK			'm'	// [+ comment] general failure
-#define A2A_ECHO			'e' // for echoing
-#define	A2C_PRINT			'n'	// print a message on client
+constexpr char SERVER_TO_CLIENT_CHALLENGE = 'c';
+constexpr char SERVER_TO_CLIENT_CONNECTION = 'j';
+constexpr char ANY_TO_ANY_PING = 'k';                 // respond with an ANY_TO_ANY_ACKNOWLEDGE
+constexpr char ANY_TO_ANY_ACKNOWLEDGE = 'l';          // general acknowledgement without info
+constexpr char ANY_TO_ANY_NEGATIVE_ACKNOWLEDGE = 'm'; // [+ comment] general failure
+constexpr char ANY_TO_ANY_ECHO = 'e';                 // for echoing
+constexpr char ANY_TO_CLIENT_PRINT = 'n';             // print a message on client
 
-#define	S2M_HEARTBEAT		'a'	// + serverinfo + userlist + fraglist
-#define	A2C_CLIENT_COMMAND	'B'	// + command line
-#define	S2M_SHUTDOWN		'C'
-
+constexpr char SERVER_TO_MASTER_HEARTBEAT = 'a'; // + serverinfo + userlist + fraglist
+constexpr char ANY_TO_CLIENT_COMMAND = 'B';      // + command line
+constexpr char SERVER_TO_MASTER_SHUTDOWN = 'C';
 
 //==================
 // note that there are some defs.qc that mirror to these numbers
-// also related to svc_strings[] in cl_parse
+// also related to server_connectionless_strings[] in cl_parse
 //==================
 
 //
 // server to client
 //
-#define	svc_bad				0
-#define	svc_nop				1
-#define	svc_disconnect		2
-#define	svc_updatestat		3	// [byte] [byte]
+constexpr int32_t SERVER_TO_CLIENT_BAD = 0;
+constexpr int32_t SERVER_TO_CLIENT_NO_OPERATION = 1;
+constexpr int32_t SERVER_TO_CLIENT_DISCONNECT = 2;
+constexpr int32_t SERVER_TO_CLIENT_UPDATE_STAT = 3; // [byte] [byte]
 //define	svc_version			4	// [long] server version
-#define	svc_setview			5	// [short] entity number
-#define	svc_sound			6	// <see code>
+constexpr int32_t SERVER_TO_CLIENT_SET_VIEW = 5; // [short] entity number
+constexpr int32_t SERVER_TO_CLIENT_SOUND = 6;    // <see code>
 //define	svc_time			7	// [float] server time
-#define	svc_print			8	// [byte] id [string] null terminated string
-#define	svc_stufftext		9	// [string] stuffed into client's console buffer
-								// the string should be \n terminated
-#define	svc_setangle		10	// [angle3] set the view angle to this absolute value
-	
-#define	svc_serverdata		11	// [long] protocol ...
-#define	svc_lightstyle		12	// [byte] [string]
+constexpr int32_t SERVER_TO_CLIENT_PRINT = 8; // [byte] id [string] null terminated string
+constexpr int32_t SERVER_TO_CLIENT_STUFF_TEXT =
+    9; // [string] stuffed into client's console buffer                           \               \ \ \ \  // the string should be \n terminated
+constexpr int32_t SERVER_TO_CLIENT_SET_ANGLE =
+    10; // [angle3] set the view angle to this absolute value
+
+constexpr int32_t SERVER_COMMAND_SERVER_DATA = 11;   // [long] protocol ...
+constexpr int32_t SERVER_TO_CLIENT_LIGHT_STYLE = 12; // [byte] [string]
 //define	svc_updatename		13	// [byte] [string]
-#define	svc_updatefrags		14	// [byte] [short]
+constexpr int32_t SERVER_TO_CLIENT_UPDATE_FRAGS = 14; // [byte] [short]
 //define	svc_clientdata		15	// <shortbits + data>
-#define	svc_stopsound		16	// <see code>
+constexpr int32_t SERVER_TO_CLIENT_STOP_SOUND = 16; // <see code>
 //define	svc_updatecolors	17	// [byte] [byte] [byte]
 //define	svc_particle		18	// [vec3] <variable>
-#define	svc_damage			19
-	
-#define	svc_spawnstatic		20
+constexpr int32_t SERVER_TO_CLIENT_DAMAGE = 19;
+
+constexpr int32_t SERVER_TO_CLIENT_SPAWN_STATIC = 20;
 //	svc_spawnbinary		21
-#define	svc_spawnbaseline	22
-	
-#define	svc_temp_entity		23	// variable
-#define	svc_setpause		24	// [byte] on / off
+constexpr int32_t SERVER_TO_CLIENT_SPAWN_BASELINE = 22;
+
+constexpr int32_t SERVER_TO_CLIENT_TEMPORARY_ENTITY = 23; // variable
+constexpr int32_t SERVER_TO_CLIENT_SET_PAUSE = 24;        // [byte] on / off
 //	svc_signonnum		25	// [byte]  used for the signon sequence
 
-#define	svc_centerprint		26	// [string] to put in center of the screen
+constexpr int32_t SERVER_TO_CLIENT_CENTER_PRINT = 26; // [string] to put in center of the screen
 
-#define	svc_killedmonster	27
-#define	svc_foundsecret		28
+constexpr int32_t SERVER_TO_CLIENT_KILLED_MONSTER = 27;
+constexpr int32_t SERVER_TO_CLIENT_FOUND_SECRET = 28;
 
-#define	svc_spawnstaticsound	29	// [coord3] [byte] samp [byte] vol [byte] aten
+constexpr int32_t SERVER_TO_CLIENT_SPAWN_STATIC_SOUND =
+    29; // [coord3] [byte] samp [byte] vol [byte] aten
 
-#define	svc_intermission	30		// [vec3_t] origin [vec3_t] angle
-#define	svc_finale			31		// [string] text
+constexpr int32_t SERVER_TO_CLIENT_INTERMISSION = 30; // [vector_3_t] origin [vector_3_t] angle
+constexpr int32_t SERVER_TO_CLIENT_FINALE = 31;       // [string] text
 
-#define	svc_cdtrack			32		// [byte] track
-#define svc_sellscreen		33
+constexpr int32_t SERVER_TO_CLIENT_CD_TRACK = 32; // [byte] track
+constexpr int32_t SERVER_TO_CLIENT_SELL_SCREEN = 33;
 
-#define	svc_smallkick		34		// set client punchangle to 2
-#define	svc_bigkick			35		// set client punchangle to 4
+constexpr int32_t SERVER_COMMAND_SMALL_KICK = 34; // set client punchangle to 2
+constexpr int32_t SERVER_COMMAND_BIG_KICK = 35;   // set client punchangle to 4
 
-#define	svc_updateping		36		// [byte] [short]
-#define	svc_updateentertime	37		// [byte] [float]
+constexpr int32_t SERVER_COMMAND_UPDATE_PING = 36;       // [byte] [short]
+constexpr int32_t SERVER_COMMAND_UPDATE_ENTER_TIME = 37; // [byte] [float]
 
-#define	svc_updatestatlong	38		// [byte] [long]
+constexpr int32_t SERVER_COMMAND_UPDATE_STAT_LONG = 38; // [byte] [long]
 
-#define	svc_muzzleflash		39		// [short] entity
+constexpr int32_t SERVER_COMMAND_MUZZLE_FLASH = 39; // [short] entity
 
-#define	svc_updateuserinfo	40		// [byte] slot [long] uid
-									// [string] userinfo
+constexpr int32_t SERVER_COMMAND_UPDATE_USER_INFO = 40; // [byte] slot [long] uid
 
-#define	svc_download		41		// [short] size [size bytes]
-#define	svc_playerinfo		42		// variable
-#define	svc_nails			43		// [byte] num [48 bits] xyzpy 12 12 12 4 8 
-#define	svc_chokecount		44		// [byte] packets choked
-#define	svc_modellist		45		// [strings]
-#define	svc_soundlist		46		// [strings]
-#define	svc_packetentities	47		// [...]
-#define	svc_deltapacketentities	48		// [...]
-#define svc_maxspeed		49		// maxspeed change, for prediction
-#define svc_entgravity		50		// gravity change, for prediction
-#define svc_setinfo			51		// setinfo on a client
-#define svc_serverinfo		52		// serverinfo
-#define svc_updatepl		53		// [byte] [byte]
-
+constexpr int32_t SERVER_COMMAND_DOWNLOAD = 41;        // [short] size [size bytes]
+constexpr int32_t SERVER_COMMAND_PLAYER_INFO = 42;     // variable
+constexpr int32_t SERVER_COMMAND_NAILS = 43;           // [byte] num [48 bits] xyzpy 12 12 12 4 8
+constexpr int32_t SERVER_COMMAND_CHOKE_COUNT = 44;     // [byte] packets choked
+constexpr int32_t SERVER_COMMAND_MODEL_LIST = 45;      // [strings]
+constexpr int32_t SERVER_COMMAND_SOUND_LIST = 46;      // [strings]
+constexpr int32_t SERVER_COMMAND_PACKET_ENTITIES = 47; // [...]
+constexpr int32_t SERVER_COMMAND_DELTA_PACKET_ENTITIES = 48; // [...]
+constexpr int32_t SERVER_COMMAND_SPEED_MAX = 49;             // maxspeed change, for prediction
+constexpr int32_t SERVER_COMMAND_ENTITY_GRAVITY = 50;        // gravity change, for prediction
+constexpr int32_t SERVER_COMMAND_SET_INFO = 51;              // setinfo on a client
+constexpr int32_t SERVER_TO_CLIENT_SERVER_INFO = 52;         // serverinfo
+constexpr int32_t SERVER_COMMAND_UPDATE_PACKET_LOSS = 53;    // [byte] [byte]
 
 //==============================================
 
 //
 // client to server
 //
-#define	clc_bad			0
-#define	clc_nop 		1
+constexpr int32_t CLIENT_TO_SERVER_BAD = 0;
+constexpr int32_t CLIENT_TO_SERVER_NO_OPERATION = 1;
 //define	clc_doublemove	2
-#define	clc_move		3		// [[usercmd_t]
-#define	clc_stringcmd	4		// [string] message
-#define	clc_delta		5		// [byte] sequence number, requests delta compression of message
-#define clc_tmove		6		// teleport request, spectator only
-#define clc_upload		7		// teleport request, spectator only
-
+constexpr int32_t CLIENT_TO_SERVER_MOVE = 3;           // [[user_command_t]
+constexpr int32_t CLIENT_TO_SERVER_STRING_COMMAND = 4; // [string] message
+constexpr int32_t CLIENT_COMMAND_DELTA =
+    5; // [byte] sequence number, requests delta compression of message
+constexpr int32_t CLIENT_COMMAND_TINY_MOVE = 6; // teleport request, spectator only
+constexpr int32_t CLIENT_COMMAND_UPLOAD = 7;    // teleport request, spectator only
 
 //==============================================
 
 // playerinfo flags from server
 // playerinfo allways sends: playernum, flags, origin[] and framenumber
 
-#define	PF_MSEC			(1<<0)
-#define	PF_COMMAND		(1<<1)
-#define	PF_VELOCITY1	(1<<2)
-#define	PF_VELOCITY2	(1<<3)
-#define	PF_VELOCITY3	(1<<4)
-#define	PF_MODEL		(1<<5)
-#define	PF_SKINNUM		(1<<6)
-#define	PF_EFFECTS		(1<<7)
-#define	PF_WEAPONFRAME	(1<<8)		// only sent for view player
-#define	PF_DEAD			(1<<9)		// don't block movement any more
-#define	PF_GIB			(1<<10)		// offset the view height differently
-#define	PF_NOGRAV		(1<<11)		// don't apply gravity for prediction
+constexpr int32_t PLAYER_FLAG_MILLISECONDS = (1 << 0);
+constexpr int32_t PLAYER_FLAG_COMMAND = (1 << 1);
+constexpr int32_t PLAYER_FLAG_VELOCITY_1 = (1 << 2);
+constexpr int32_t PLAYER_FLAG_VELOCITY_2 = (1 << 3);
+constexpr int32_t PLAYER_FLAG_VELOCITY_3 = (1 << 4);
+constexpr int32_t PLAYER_FLAG_MODEL = (1 << 5);
+constexpr int32_t PLAYER_FLAG_SKIN_NUMBER = (1 << 6);
+constexpr int32_t PLAYER_FLAG_EFFECTS = (1 << 7);
+constexpr int32_t PLAYER_FLAG_WEAPON_FRAME = (1 << 8); // only sent for view player
+constexpr int32_t PLAYER_FLAG_DEAD = (1 << 9);         // don't block movement any more
+constexpr int32_t PLAYER_FLAG_GIB = (1 << 10);         // offset the view height differently
+constexpr int32_t PLAYER_FLAG_NO_GRAVITY = (1 << 11);  // don't apply gravity for prediction
 
 //==============================================
 
 // if the high bit of the client to server byte is set, the low bits are
 // client move cmd bits
 // ms and angle2 are allways sent, the others are optional
-#define	CM_ANGLE1 	(1<<0)
-#define	CM_ANGLE3 	(1<<1)
-#define	CM_FORWARD	(1<<2)
-#define	CM_SIDE		(1<<3)
-#define	CM_UP		(1<<4)
-#define	CM_BUTTONS	(1<<5)
-#define	CM_IMPULSE	(1<<6)
-#define	CM_ANGLE2 	(1<<7)
+constexpr int32_t CLIENT_MOVE_ANGLE_1 = (1 << 0);
+constexpr int32_t CLIENT_MOVE_ANGLE_3 = (1 << 1);
+constexpr int32_t CLIENT_MOVE_FORWARD = (1 << 2);
+constexpr int32_t CLIENT_MOVE_SIDE = (1 << 3);
+constexpr int32_t CLIENT_MOVE_UP = (1 << 4);
+constexpr int32_t CLIENT_MOVE_BUTTONS = (1 << 5);
+constexpr int32_t CLIENT_MOVE_IMPULSE = (1 << 6);
+constexpr int32_t CLIENT_MOVE_ANGLE_2 = (1 << 7);
 
 //==============================================
 
 // the first 16 bits of a packetentities update holds 9 bits
 // of entity number and 7 bits of flags
-#define	U_ORIGIN1	(1<<9)
-#define	U_ORIGIN2	(1<<10)
-#define	U_ORIGIN3	(1<<11)
-#define	U_ANGLE2	(1<<12)
-#define	U_FRAME		(1<<13)
-#define	U_REMOVE	(1<<14)		// REMOVE this entity, don't add it
-#define	U_MOREBITS	(1<<15)
+constexpr int32_t ENTITY_UPDATE_ORIGIN_1 = (1 << 9);
+constexpr int32_t ENTITY_UPDATE_ORIGIN_2 = (1 << 10);
+constexpr int32_t ENTITY_UPDATE_ORIGIN_3 = (1 << 11);
+constexpr int32_t ENTITY_UPDATE_ANGLE_2 = (1 << 12);
+constexpr int32_t ENTITY_UPDATE_FRAME = (1 << 13);
+constexpr int32_t UPDATE_REMOVE = (1 << 14); // REMOVE this entity, don't add it
+constexpr int32_t ENTITY_UPDATE_MORE_BITS = (1 << 15);
 
 // if MOREBITS is set, these additional flags are read in next
-#define	U_ANGLE1	(1<<0)
-#define	U_ANGLE3	(1<<1)
-#define	U_MODEL		(1<<2)
-#define	U_COLORMAP	(1<<3)
-#define	U_SKIN		(1<<4)
-#define	U_EFFECTS	(1<<5)
-#define	U_SOLID		(1<<6)		// the entity should be solid for prediction
+constexpr int32_t ENTITY_UPDATE_ANGLE_1 = (1 << 0);
+constexpr int32_t ENTITY_UPDATE_ANGLE_3 = (1 << 1);
+constexpr int32_t ENTITY_UPDATE_MODEL = (1 << 2);
+constexpr int32_t ENTITY_UPDATE_COLOR_MAP = (1 << 3);
+constexpr int32_t ENTITY_UPDATE_SKIN = (1 << 4);
+constexpr int32_t ENTITY_UPDATE_EFFECTS = (1 << 5);
+constexpr int32_t UPDATE_SOLID = (1 << 6); // the entity should be solid for prediction
 
 //==============================================
 
 // a sound with no channel is a local only sound
 // the sound field has bits 0-2: channel, 3-12: entity
-#define	SND_VOLUME		(1<<15)		// a byte
-#define	SND_ATTENUATION	(1<<14)		// a byte
+constexpr int32_t SOUND_VOLUME = (1 << 15);      // a byte
+constexpr int32_t SOUND_ATTENUATION = (1 << 14); // a byte
 
-#define DEFAULT_SOUND_PACKET_VOLUME 255
-#define DEFAULT_SOUND_PACKET_ATTENUATION 1.0
-
-// svc_print messages have an id, so messages can be filtered
-#define	PRINT_LOW			0
-#define	PRINT_MEDIUM		1
-#define	PRINT_HIGH			2
-#define	PRINT_CHAT			3	// also go to chat buffer
+constexpr int32_t DEFAULT_SOUND_PACKET_VOLUME = 255;
+constexpr double DEFAULT_SOUND_PACKET_ATTENUATION = 1.0;
 
 //
 // temp entity events
 //
-#define	TE_SPIKE			0
-#define	TE_SUPERSPIKE		1
-#define	TE_GUNSHOT			2
-#define	TE_EXPLOSION		3
-#define	TE_TAREXPLOSION		4
-#define	TE_LIGHTNING1		5
-#define	TE_LIGHTNING2		6
-#define	TE_WIZSPIKE			7
-#define	TE_KNIGHTSPIKE		8
-#define	TE_LIGHTNING3		9
-#define	TE_LAVASPLASH		10
-#define	TE_TELEPORT			11
-#define	TE_BLOOD			12
-#define	TE_LIGHTNINGBLOOD	13
-
+constexpr int32_t TEMPORARY_ENTITY_SPIKE = 0;
+constexpr int32_t TEMPORARY_ENTITY_SUPER_SPIKE = 1;
+constexpr int32_t TEMPORARY_ENTITY_GUNSHOT = 2;
+constexpr int32_t TEMPORARY_ENTITY_EXPLOSION = 3;
+constexpr int32_t TEMPORARY_ENTITY_TAR_EXPLOSION = 4;
+constexpr int32_t TEMPORARY_ENTITY_LIGHTNING_1 = 5;
+constexpr int32_t TEMPORARY_ENTITY_LIGHTNING_2 = 6;
+constexpr int32_t TEMPORARY_ENTITY_WIZARD_SPIKE = 7;
+constexpr int32_t TEMPORARY_ENTITY_KNIGHT_SPIKE = 8;
+constexpr int32_t TEMPORARY_ENTITY_LIGHTNING_3 = 9;
+constexpr int32_t TEMPORARY_ENTITY_LAVA_SPLASH = 10;
+constexpr int32_t TEMPORARY_ENTITY_TELEPORT = 11;
+constexpr int32_t TEMPORARY_ENTITY_BLOOD = 12;
+constexpr int32_t TEMPORARY_ENTITY_LIGHTNING_BLOOD = 13;
 
 /*
 ==========================================================
@@ -241,42 +236,40 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 ==========================================================
 */
 
-#define	MAX_CLIENTS		32
+constexpr int32_t CLIENTS_MAX = 32;
 
-#define	UPDATE_BACKUP	64	// copies of entity_state_t to keep buffered
-							// must be power of two
-#define	UPDATE_MASK		(UPDATE_BACKUP-1)
+constexpr int32_t UPDATE_BACKUP =
+    64; // copies of entity_state_t to keep buffered                                               \ \ \ \ \  // must be power of two
+constexpr int32_t UPDATE_MASK = (UPDATE_BACKUP - 1);
 
 // entity_state_t is the information conveyed from the server
 // in an update message
-typedef struct
-{
-	int		number;			// edict index
+typedef struct {
+    int32_t number; // edict index
 
-	int		flags;			// nolerp, etc
-	vec3_t	origin;
-	vec3_t	angles;
-	int		modelindex;
-	int		frame;
-	int		colormap;
-	int		skinnum;
-	int		effects;
+    int32_t flags; // nolerp, etc
+    vector_3_t origin;
+    vector_3_t angles;
+    int32_t model_index;
+    int32_t frame;
+    int32_t color_map;
+    int32_t skin_number;
+    int32_t effects;
 } entity_state_t;
 
+constexpr int32_t PACKET_ENTITIES_MAX = 64; // doesn't count nails
 
-#define	MAX_PACKET_ENTITIES	64	// doesn't count nails
-typedef struct
-{
-	int		num_entities;
-	entity_state_t	entities[MAX_PACKET_ENTITIES];
+typedef struct {
+    int32_t entities_count;
+    entity_state_t entities[PACKET_ENTITIES_MAX];
 } packet_entities_t;
 
-typedef struct usercmd_s
-{
-	byte	msec;
-	vec3_t	angles;
-	short	forwardmove, sidemove, upmove;
-	byte	buttons;
-	byte	impulse;
-} usercmd_t;
+typedef struct user_command_t {
+    uint8_t milliseconds;
+    vector_3_t angles;
+    int16_t forward_move, side_move, up_move;
+    uint8_t buttons;
+    uint8_t impulse;
+} user_command_t;
 
+#endif // PROTOCOL_H

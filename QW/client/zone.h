@@ -17,6 +17,9 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef ZONE_H
+#define ZONE_H
+
 /*
  memory allocation
 
@@ -26,7 +29,7 @@ contiguous.  Memory can be allocated from either the low or high end in a
 stack fashion.  The only way memory is released is by resetting one of the
 pointers.
 
-Hunk allocations should be given a name, so the Hunk_Print () function
+Hunk allocations should be given a name, so the hunk_print () function
 can display usage.
 
 Hunk allocations are guaranteed to be 16 byte aligned.
@@ -83,49 +86,51 @@ Zone block
 
 */
 
-void Memory_Init (void *buf, int size);
+void memory_initialize(void *buffer, int32_t size);
 
-void Z_Free (void *ptr);
-void *Z_Malloc (int size);			// returns 0 filled memory
-void *Z_TagMalloc (int size, int tag);
+// The bytes from address to the end of the one memory block, or 0 when the
+// address is outside it. Strings the hunk and the zone hold lie inside.
+[[nodiscard]] int32_t memory_block_remaining(const void *address);
 
-void Z_DumpHeap (void);
-void Z_CheckHeap (void);
-int Z_FreeMemory (void);
+void zone_free(const void *pointer);
+[[nodiscard]] void *zone_allocate(int32_t size); // returns 0 filled memory
+[[nodiscard]] void *zone_tag_allocate(int32_t size, int32_t tag);
 
-void *Hunk_Alloc (int size);		// returns 0 filled memory
-void *Hunk_AllocName (int size, char *name);
+void zone_heap_dump(void);
+void zone_heap_check(void);
+[[nodiscard]] int32_t zone_memory_free_total(void);
 
-void *Hunk_HighAllocName (int size, char *name);
+[[nodiscard]] void *hunk_allocate(int32_t size); // returns 0 filled memory
+[[nodiscard]] void *hunk_name_allocate(int32_t size, const char *name);
 
-int	Hunk_LowMark (void);
-void Hunk_FreeToLowMark (int mark);
+[[nodiscard]] void *hunk_high_allocate_name(int32_t size, const char *name);
 
-int	Hunk_HighMark (void);
-void Hunk_FreeToHighMark (int mark);
+[[nodiscard]] int32_t hunk_low_mark(void);
+void hunk_low_mark_free_to(int32_t mark);
 
-void *Hunk_TempAlloc (int size);
+[[nodiscard]] int32_t hunk_high_mark(void);
+void hunk_high_mark_free_to(int32_t mark);
 
-void Hunk_Check (void);
+[[nodiscard]] void *hunk_temporary_allocate(int32_t size);
 
-typedef struct cache_user_s
-{
-	void	*data;
+void hunk_check(void);
+
+typedef struct cache_user_t {
+    void *data;
 } cache_user_t;
 
-void Cache_Flush (void);
+void cache_flush(void);
 
-void *Cache_Check (cache_user_t *c);
+[[nodiscard]] void *cache_check(cache_user_t *cache);
 // returns the cached data, and moves to the head of the LRU list
 // if present, otherwise returns NULL
 
-void Cache_Free (cache_user_t *c);
+void cache_free(cache_user_t *cache);
 
-void *Cache_Alloc (cache_user_t *c, int size, char *name);
+[[nodiscard]] void *cache_allocate(cache_user_t *cache, int32_t size, char *name);
 // Returns NULL if all purgable data was tossed and there still
 // wasn't enough room.
 
-void Cache_Report (void);
+void cache_report(void);
 
-
-
+#endif // ZONE_H

@@ -21,20 +21,27 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // draw.h -- these are the only functions outside the refresh allowed
 // to touch the vid buffer
 
-extern	qpic_t		*draw_disc;	// also used on sbar
+#ifndef DRAW_H
+#define DRAW_H
 
-void Draw_Init (void);
-void Draw_Character (int x, int y, int num);
-void Draw_DebugChar (char num);
-void Draw_Pic (int x, int y, qpic_t *pic);
-void Draw_TransPic (int x, int y, qpic_t *pic);
-void Draw_TransPicTranslate (int x, int y, qpic_t *pic, byte *translation);
-void Draw_ConsoleBackground (int lines);
-void Draw_BeginDisc (void);
-void Draw_EndDisc (void);
-void Draw_TileClear (int x, int y, int w, int h);
-void Draw_Fill (int x, int y, int w, int h, int c);
-void Draw_FadeScreen (void);
-void Draw_String (int x, int y, char *str);
-qpic_t *Draw_PicFromWad (char *name);
-qpic_t *Draw_CachePic (char *path);
+extern quake_picture_t *draw_disc; // also used on sbar
+
+void draw_initialize(void);
+void draw_character(int32_t x, int32_t y, int32_t number);
+void draw_debug_character(char number);
+void draw_picture(int32_t x, int32_t y, quake_picture_t *picture);
+void draw_picture_transparent(int32_t x, int32_t y, quake_picture_t *picture);
+void draw_picture_transparent_translate(
+    int32_t x, int32_t y, quake_picture_t *picture, const uint8_t *translation
+);
+void draw_console_background(int32_t lines);
+void draw_disc_begin(void);
+void draw_disc_end(void);
+void draw_tile_clear(int32_t x, int32_t y, int32_t width, int32_t height);
+void draw_fill(int32_t x, int32_t y, int32_t width, int32_t height, int32_t character);
+void draw_fade_screen(void);
+void draw_string(int32_t x, int32_t y, const char *string);
+[[nodiscard]] quake_picture_t *draw_picture_from_wad(const char *name);
+[[nodiscard]] quake_picture_t *draw_picture_cache(const char *path);
+
+#endif

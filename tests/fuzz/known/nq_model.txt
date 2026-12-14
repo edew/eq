@@ -1,7 +1,17 @@
-crash:heap-buffer-overflow Mod_LoadAllSkins@gl_model.c Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/01173ae8a34e
-crash:heap-buffer-overflow Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c Mod_ForName@gl_model.c	tests/fuzz/crashes/nq_model/0718ce7dc486
-crash:heap-buffer-overflow GL_MakeAliasModelDisplayLists@gl_mesh.c Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/1b536cb88685
+crash:heap-buffer-overflow model_skins_all_load@gl_model.cpp model_alias_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/01173ae8a34e
+crash:heap-buffer-overflow model_alias_load@gl_model.cpp model_load@gl_model.cpp model_for_name@gl_model.cpp	tests/fuzz/crashes/nq_model/0718ce7dc486
+crash:heap-buffer-overflow gl_alias_model_display_lists_make@gl_mesh.cpp model_alias_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/1b536cb88685
 flaky:crash	tests/fuzz/crashes/nq_model/4d6620b8cc0c
-crash:heap-buffer-overflow Mod_LoadTextures@gl_model.c Mod_LoadBrushModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/71acb9b2a502
-crash:heap-buffer-overflow Mod_FloodFillSkin@gl_model.c Mod_LoadAllSkins@gl_model.c Mod_LoadAliasModel@gl_model.c	tests/fuzz/crashes/nq_model/8ac62636daba
-crash:global-buffer-overflow Mod_FindName@gl_model.c	tests/fuzz/crashes/nq_model/b2ece7dde486
+crash:heap-buffer-overflow model_textures_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/71acb9b2a502
+crash:heap-buffer-overflow model_skin_flood_fill_step@gl_model.cpp model_skin_flood_fill@gl_model.cpp model_skins_all_load@gl_model.cpp	tests/fuzz/crashes/nq_model/8ac62636daba
+crash:stack-buffer-overflow model_planes_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/03edaa6d48fe
+crash:stack-buffer-overflow model_textures_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/0795cea69963
+crash:stack-use-after-return model_textures_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/0a2a99c4604d
+crash:stack-buffer-underflow model_textures_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/0c8354f11fc0
+crash:stack-buffer-underflow system_error@system_linux.cpp model_textures_load@gl_model.cpp model_brush_load@gl_model.cpp	tests/fuzz/crashes/nq_model/584cf90069a4
+crash:stack-use-after-return model_planes_load@gl_model.cpp model_brush_load@gl_model.cpp model_load@gl_model.cpp	tests/fuzz/crashes/nq_model/cf4a4adb91b0
+crash:stack-buffer-overflow gl_upload_8@gl_draw.cpp gl_texture_load@gl_draw.cpp model_sprite_frame_load@gl_model.cpp	tests/fuzz/crashes/nq_model/99fb05620a30
+crash:heap-buffer-overflow gl_upload_8@gl_draw.cpp gl_texture_load@gl_draw.cpp model_sprite_frame_load@gl_model.cpp	tests/fuzz/crashes/nq_model/087bc1be0998
+crash:heap-buffer-overflow model_alias_body_load@gl_model.cpp model_alias_load@gl_model.cpp model_loader_dispatch@gl_model.cpp	tests/fuzz/crashes/nq_model/42e85f53540a
+crash:heap-buffer-overflow model_skin_single_load@gl_model.cpp model_skins_all_load@gl_model.cpp model_alias_body_load@gl_model.cpp	tests/fuzz/crashes/nq_model/69badbbd73f8
+crash:heap-use-after-free gl_alias_model_display_lists_make@gl_mesh.cpp model_alias_load@gl_model.cpp model_loader_dispatch@gl_model.cpp	tests/fuzz/crashes/nq_model/e789d4b2dcba

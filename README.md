@@ -15,8 +15,8 @@ See [TIGERSTYLE.md](./TIGERSTYLE.md).
 ## Building
 
 The build uses the LLVM toolchain only (clang, lld, compiler-rt, libunwind,
-libc++); GCC is not needed. The engine is still 32-bit i386 only (it depends
-on the original x86 assembly), so the i386 C library and X11/GL development
+libc++); GCC is not needed. The engine is still 32-bit i386 only (it assumes
+32-bit pointers in places; there is no assembly), so the i386 C library and X11/GL development
 libraries are required too. On Debian/Ubuntu:
 
 ```
@@ -85,7 +85,7 @@ along with the change.
 `build/eqsim` (`sim/eqsim/`, C++20) runs the engines in lockstep under a
 virtual clock and a virtual network, so a run is a pure function of its
 scenario. An engine started with `-simfd N` hands its main loop to the
-simulator (`sim/simproto.h`, engine side in `sim/simlink.c`): each frame the
+simulator (`sim/simulator_protocol.h`, engine side in `sim/simulator_link.cpp`): each frame the
 simulator sends the time step, input events and inbound packets, and the
 engine replies with its outbound packets, console output, a state probe and
 the frame's hash. QuakeWorld servers and clients talk to each other only
@@ -123,7 +123,7 @@ reproduces each in `tests/fuzz/crashes/`. The fuzz targets fail only on a
 signature that is not yet known.
 
 - `make fuzz-build` builds the engines against a no-op GL, GLX and Xlib
-  (`sim/stubgl.c`; `make STUBGL=1`, plain and with ASan), the libFuzzer
+  (`sim/stub_gl.cpp`; `make STUBGL=1`, plain and with ASan), the libFuzzer
   harnesses (`make FUZZ=1`, clang, in `build-fuzz/`) and their seed corpora
   (`tests/fuzz/make_corpus.py`, from the paks and from eqsim runs).
 - `make fuzz-smoke` runs every harness for 30 s and 300 simulator cases.
@@ -145,5 +145,21 @@ signature that is not yet known.
 | `qw_sv_packet`  | UDP packets from 4 clients    | qwsv: connectionless commands, netchan, client messages |
 
 Fatal errors (Sys_Error, Host_Error) are the engine rejecting an input, not
-crashes: the harnesses catch them through `Sim_ErrorHook`.
+crashes: the harnesses catch them through `simulator_error_hook`.
 
+
+## TODO
+
+- **Smallest scope (TigerStyle rule 6) is partial.** About 350 declarations
+  still sit at the top of their function. Moving them was not provably safe:
+  they are live across loop iterations, set in one branch and read later, or
+  reached by a jump.
+- **Revisit `float_is_exactly`.** About 230 uses, mostly QuakeC float flags and
+  cached-value comparisons; many could become integer or tolerance tests.
+- **Lint suppressions.** Each `NOLINT` carries a one-line reason. Most keep id's
+  original integer division, rounding and `rand()` sequence, which the goldens
+  depend on, plus the printf-style variadic functions.
+- **Known fuzz crashes are recorded, not fixed.** The original id bugs in
+  model, WAD and demo loading that fuzzing found are listed in
+  `tests/fuzz/known/`, with their inputs in `tests/fuzz/crashes/`; each also
+  crashes the original build.

@@ -17,499 +17,492 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef CLIENT_H
+#define CLIENT_H
+
 // client.h
 
-
-typedef struct
-{
-	char		name[16];
-	qboolean	failedload;		// the name isn't a valid skin
-	cache_user_t	cache;
+typedef struct {
+    char name[16];
+    bool failed_load; // the name isn't a valid skin
+    cache_user_t cache;
 } skin_t;
 
 // player_state_t is the information needed by a player entity
 // to do move prediction and to generate a drawable entity
-typedef struct
-{
-	int			messagenum;		// all player's won't be updated each frame
+typedef struct {
+    int32_t message_number; // all player's won't be updated each frame
 
-	double		state_time;		// not the same as the packet time,
-								// because player commands come asyncronously
-	usercmd_t	command;		// last command for prediction
+    double state_time;      // not the same as the packet time,
+                            // because player commands come asyncronously
+    user_command_t command; // last command for prediction
 
-	vec3_t		origin;
-	vec3_t		viewangles;		// only for demos, not from server
-	vec3_t		velocity;
-	int			weaponframe;
+    vector_3_t origin;
+    vector_3_t view_angles; // only for demos, not from server
+    vector_3_t velocity;
+    int32_t weapon_frame;
 
-	int			modelindex;
-	int			frame;
-	int			skinnum;
-	int			effects;
+    int32_t model_index;
+    int32_t frame;
+    int32_t skin_number;
+    int32_t effects;
 
-	int			flags;			// dead, gib, etc
+    int32_t flags; // dead, gib, etc
 
-	float		waterjumptime;
-	int			onground;		// -1 = in air, else pmove entity number
-	int			oldbuttons;
+    float water_jump_time;
+    int32_t on_ground; // -1 = in air, else player_move entity number
+    int32_t buttons_old;
 } player_state_t;
 
+constexpr int32_t SCOREBOARD_NAME_MAX = 16;
 
-#define	MAX_SCOREBOARDNAME	16
-typedef struct player_info_s
-{
-	int		userid;
-	char	userinfo[MAX_INFO_STRING];
+typedef struct player_info_t {
+    int32_t user_identifier;
+    char user_info[INFO_STRING_MAX];
 
-	// scoreboard information
-	char	name[MAX_SCOREBOARDNAME];
-	float	entertime;
-	int		frags;
-	int		ping;
-	byte	pl;
+    // scoreboard information
+    char name[SCOREBOARD_NAME_MAX];
+    float enter_time;
+    int32_t frags;
+    int32_t ping;
+    uint8_t packet_loss;
 
-	// skin information
-	int		topcolor;
-	int		bottomcolor;
+    // skin information
+    int32_t top_color;
+    int32_t bottom_color;
 
-	int		_topcolor;
-	int		_bottomcolor;
+    int32_t top_color_latched;
+    int32_t bottom_color_latched;
 
-	int		spectator;
-	byte	translations[VID_GRADES*256];
-	skin_t	*skin;
+    bool spectator;
+    uint8_t translations[VIDEO_GRADES * 256];
+    skin_t *skin;
 } player_info_t;
 
+typedef struct {
+    // generated on client side
+    user_command_t command; // cmd that generated the frame
+    double sent_time;       // time cmd was sent off
+    int32_t delta_sequence; // sequence number to delta from, -1 = full update
 
-typedef struct
-{
-	// generated on client side
-	usercmd_t	cmd;		// cmd that generated the frame
-	double		senttime;	// time cmd was sent off
-	int			delta_sequence;		// sequence number to delta from, -1 = full update
+    // received from server
+    // FRAME_RECEIVED: receivedtime is when it arrived; otherwise it is not
+    // meaningful (no reply yet, or the server choked the packet)
+    enum {
+        FRAME_RECEIVED,
+        FRAME_NO_REPLY,
+        FRAME_CHOKED
+    } reply_state;
 
-	// received from server
-	double		receivedtime;	// time message was received, or -1
-	player_state_t	playerstate[MAX_CLIENTS];	// message received that reflects performing
-							// the usercmd
-	packet_entities_t	packet_entities;
-	qboolean	invalid;		// true if the packet_entities delta was invalid
+    double received_time;                     // time message was received
+    player_state_t player_state[CLIENTS_MAX]; // message received that reflects performing
+                                              // the usercmd
+    packet_entities_t packet_entities;
+    bool invalid; // true if the packet_entities delta was invalid
 } frame_t;
 
+typedef struct {
+    int32_t destination_color[3];
+    int32_t percent; // 0-256
+} color_shift_t;
 
-typedef struct
-{
-	int		destcolor[3];
-	int		percent;		// 0-256
-} cshift_t;
-
-#define	CSHIFT_CONTENTS	0
-#define	CSHIFT_DAMAGE	1
-#define	CSHIFT_BONUS	2
-#define	CSHIFT_POWERUP	3
-#define	NUM_CSHIFTS		4
-
+constexpr int32_t COLOR_SHIFT_CONTENTS = 0;
+constexpr int32_t COLOR_SHIFT_DAMAGE = 1;
+constexpr int32_t COLOR_SHIFT_BONUS = 2;
+constexpr int32_t COLOR_SHIFT_POWER_UP = 3;
+constexpr int32_t COLOR_SHIFTS_COUNT = 4;
 
 //
 // client_state_t should hold all pieces of the client state
 //
-#define	MAX_DLIGHTS		32
-typedef struct
-{
-	int		key;				// so entities can reuse same entry
-	vec3_t	origin;
-	float	radius;
-	float	die;				// stop lighting after this time
-	float	decay;				// drop this each second
-	float	minlight;			// don't add when contributing less
-	float   color[4];
-} dlight_t;
+constexpr int32_t DYNAMIC_LIGHTS_MAX = 32;
 
-typedef struct
-{
-	int		length;
-	char	map[MAX_STYLESTRING];
-} lightstyle_t;
+typedef struct {
+    int32_t key; // so entities can reuse same entry
+    vector_3_t origin;
+    float radius;
+    float die;       // stop lighting after this time
+    float decay;     // drop this each second
+    float light_min; // don't add when contributing less
+    float color[4];
+} dynamic_light_t;
 
+typedef struct {
+    int32_t length;
+    char map[STYLE_STRING_MAX];
+} light_style_t;
 
+constexpr int32_t ENTITY_FRAGMENTS_MAX = 512;
 
-#define	MAX_EFRAGS		512
-
-#define	MAX_DEMOS		8
-#define	MAX_DEMONAME	16
+constexpr int32_t DEMOS_MAX = 8;
+constexpr int32_t DEMO_NAME_MAX = 16;
 
 typedef enum {
-ca_disconnected, 	// full screen console with no connection
-ca_demostart,		// starting up a demo
-ca_connected,		// netchan_t established, waiting for svc_serverdata
-ca_onserver,		// processing data lists, donwloading, etc
-ca_active			// everything is in, so frames can be rendered
-} cactive_t;
+    CLIENT_CONNECTION_STATE_DISCONNECTED, // full screen console with no connection
+    CLIENT_CONNECTION_STATE_DEMO_START,   // starting up a demo
+    CLIENT_CONNECTION_STATE_CONNECTED, // network_channel_t established, waiting for SERVER_COMMAND_SERVER_DATA
+    CLIENT_CONNECTION_STATE_ON_SERVER, // processing data lists, donwloading, etc
+    CLIENT_CONNECTION_STATE_ACTIVE     // everything is in, so frames can be rendered
+} client_connection_state_t;
 
 typedef enum {
-	dl_none,
-	dl_model,
-	dl_sound,
-	dl_skin,
-	dl_single
-} dltype_t;		// download type
+    DOWNLOAD_TYPE_NONE,
+    DOWNLOAD_TYPE_MODEL,
+    DOWNLOAD_TYPE_SOUND,
+    DOWNLOAD_TYPE_SKIN,
+    DOWNLOAD_TYPE_SINGLE
+} download_type_t; // download type
 
 //
 // the client_static_t structure is persistant through an arbitrary number
 // of server connections
 //
-typedef struct
-{
-// connection information
-	cactive_t	state;
-	
-// network stuff
-	netchan_t	netchan;
+typedef struct {
+    // connection information
+    client_connection_state_t state;
 
-// private userinfo for sending to masterless servers
-	char		userinfo[MAX_INFO_STRING];
+    // network stuff
+    network_channel_t network_channel;
 
-	char		servername[MAX_OSPATH];	// name of server from original connect
+    // private userinfo for sending to masterless servers
+    char user_info[INFO_STRING_MAX];
 
-	int			qport;
+    char server_name[OPERATING_SYSTEM_PATH_MAX]; // name of server from original connect
 
-	FILE		*download;		// file transfer from server
-	char		downloadtempname[MAX_OSPATH];
-	char		downloadname[MAX_OSPATH];
-	int			downloadnumber;
-	dltype_t	downloadtype;
-	int			downloadpercent;
+    int32_t query_port;
 
-// demo loop control
-	int			demonum;		// -1 = don't play demos
-	char		demos[MAX_DEMOS][MAX_DEMONAME];		// when not playing
+    FILE *download; // file transfer from server
+    char download_temporary_name[OPERATING_SYSTEM_PATH_MAX];
+    char download_name[OPERATING_SYSTEM_PATH_MAX];
+    int32_t download_number;
+    download_type_t download_type;
+    int32_t download_percent;
 
-// demo recording info must be here, because record is started before
-// entering a map (and clearing client_state_t)
-	qboolean	demorecording;
-	qboolean	demoplayback;
-	qboolean	timedemo;
-	FILE		*demofile;
-	float		td_lastframe;		// to meter out one message a frame
-	int			td_startframe;		// host_framecount at start
-	float		td_starttime;		// realtime at second frame of timedemo
+    // demo loop control
+    int32_t demo_number;                  // -1 = don't play demos
+    char demos[DEMOS_MAX][DEMO_NAME_MAX]; // when not playing
 
-	int			challenge;
+    // demo recording info must be here, because record is started before
+    // entering a map (and clearing client_state_t)
+    bool demo_recording;
+    bool demo_playback;
+    bool timedemo;
+    FILE *demo_file;
+    float timedemo_last_frame;    // to meter out one message a frame
+    int32_t timedemo_start_frame; // host_frame_count at start
+    float timedemo_start_time;    // realtime at second frame of timedemo
 
-	float		latency;		// rolling average
+    int32_t challenge;
+
+    float latency; // rolling average
 } client_static_t;
 
-extern client_static_t	cls;
+extern client_static_t client_static;
 
 //
 // the client_state_t structure is wiped completely at every
 // server signon
 //
-typedef struct
-{
-	int			servercount;	// server identification for prespawns
+typedef struct {
+    int32_t server_count; // server identification for prespawns
 
-	char		serverinfo[MAX_SERVERINFO_STRING];
+    char server_info[SERVER_INFO_STRING_MAX];
 
-	int			parsecount;		// server message counter
-	int			validsequence;	// this is the sequence number of the last good
-								// packetentity_t we got.  If this is 0, we can't
-								// render a frame yet
-	int			movemessages;	// since connecting to this server
-								// throw out the first couple, so the player
-								// doesn't accidentally do something the 
-								// first frame
+    int32_t parse_count;    // server message counter
+    int32_t valid_sequence; // this is the sequence number of the last good
+                            // packetentity_t we got.  If this is 0, we can't
+                            // render a frame yet
+    int32_t move_messages;  // since connecting to this server
+                            // throw out the first couple, so the player
+                            // doesn't accidentally do something the
+                            // first frame
 
-	int			spectator;
+    bool spectator;
 
-	double		last_ping_request;	// while showing scoreboard
-	double		last_servermessage;
+    double ping_request_last; // while showing scoreboard
+    double server_message_last;
 
-// sentcmds[cl.netchan.outgoing_sequence & UPDATE_MASK] = cmd
-	frame_t		frames[UPDATE_BACKUP];
+    // sentcmds[client_state.network_channel.outgoing_sequence & UPDATE_MASK] = cmd
+    frame_t frames[UPDATE_BACKUP];
 
-// information for local display
-	int			stats[MAX_CL_STATS];	// health, etc
-	float		item_gettime[32];	// cl.time of aquiring item, for blinking
-	float		faceanimtime;		// use anim frame if cl.time < this
+    // information for local display
+    int32_t stats[CLIENT_STATS_MAX]; // health, etc
+    float item_get_time[32];         // client_state.time of aquiring item, for blinking
+    float face_animation_time;       // use anim frame if client_state.time < this
 
-	cshift_t	cshifts[NUM_CSHIFTS];	// color shifts for damage, powerups
-	cshift_t	prev_cshifts[NUM_CSHIFTS];	// and content types
+    color_shift_t color_shifts[COLOR_SHIFTS_COUNT];          // color shifts for damage, powerups
+    color_shift_t color_shifts_previous[COLOR_SHIFTS_COUNT]; // and content types
 
-// the client maintains its own idea of view angles, which are
-// sent to the server each frame.  And only reset at level change
-// and teleport times
-	vec3_t		viewangles;
+    // the client maintains its own idea of view angles, which are
+    // sent to the server each frame.  And only reset at level change
+    // and teleport times
+    vector_3_t view_angles;
 
-// the client simulates or interpolates movement to get these values
-	double		time;			// this is the time value that the client
-								// is rendering at.  allways <= realtime
-	vec3_t		simorg;
-	vec3_t		simvel;
-	vec3_t		simangles;
+    // the client simulates or interpolates movement to get these values
+    double time; // this is the time value that the client
+                 // is rendering at.  allways <= realtime
+    vector_3_t simulated_origin;
+    vector_3_t simulated_velocity;
+    vector_3_t simulated_angles;
 
-// pitch drifting vars
-	float		pitchvel;
-	qboolean	nodrift;
-	float		driftmove;
-	double		laststop;
+    // pitch drifting vars
+    float pitch_velocity;
+    bool no_drift;
+    float drift_move;
+    double stop_last;
 
+    float crouch; // local amount for smoothing stepups
 
-	float		crouch;			// local amount for smoothing stepups
+    bool paused; // send over by server
 
-	qboolean	paused;			// send over by server
+    float punch_angle; // temporar yview kick from weapon firing
 
-	float		punchangle;		// temporar yview kick from weapon firing
-	
-	int			intermission;	// don't change view angle, full screen, etc
-	int			completed_time;	// latched ffrom time at intermission start
-	
-//
-// information that is static for the entire time connected to a server
-//
-	char		model_name[MAX_MODELS][MAX_QPATH];
-	char		sound_name[MAX_SOUNDS][MAX_QPATH];
+    int32_t intermission;   // don't change view angle, full screen, etc
+    int32_t completed_time; // latched ffrom time at intermission start
 
-	struct model_s		*model_precache[MAX_MODELS];
-	struct sfx_s		*sound_precache[MAX_SOUNDS];
+    //
+    // information that is static for the entire time connected to a server
+    //
+    char model_name[MODELS_MAX][QUAKE_PATH_MAX];
+    char sound_name[SOUNDS_MAX][QUAKE_PATH_MAX];
 
-	char		levelname[40];	// for display on solo scoreboard
-	int			playernum;
+    struct model_t *model_precache[MODELS_MAX];
+    struct sound_effect_t *sound_precache[SOUNDS_MAX];
 
-// refresh related state
-	struct model_s	*worldmodel;	// cl_entitites[0].model
-	struct efrag_s	*free_efrags;
-	int			num_entities;	// stored bottom up in cl_entities array
-	int			num_statics;	// stored top down in cl_entitiers
+    char level_name[40]; // for display on solo scoreboard
+    int32_t player_number;
 
-	int			cdtrack;		// cd audio
+    // refresh related state
+    struct model_t *world_model; // cl_entitites[0].model
+    struct entity_fragment_t *free_entity_fragments;
+    int32_t entities_count; // stored bottom up in cl_entities array
+    int32_t statics_count;  // stored top down in cl_entitiers
 
-	entity_t	viewent;		// weapon model
+    int32_t cd_track; // cd audio
 
-// all player information
-	player_info_t	players[MAX_CLIENTS];
+    client_entity_t view_model_entity; // weapon model
+
+    // all player information
+    player_info_t players[CLIENTS_MAX];
 } client_state_t;
 
-
 //
-// cvars
+// console_variables
 //
-extern  cvar_t	cl_warncmd;
-extern	cvar_t	cl_upspeed;
-extern	cvar_t	cl_forwardspeed;
-extern	cvar_t	cl_backspeed;
-extern	cvar_t	cl_sidespeed;
+extern console_variable_t client_up_speed;
+extern console_variable_t client_forward_speed;
+extern console_variable_t client_back_speed;
+extern console_variable_t client_side_speed;
 
-extern	cvar_t	cl_movespeedkey;
+extern console_variable_t client_move_speed_key;
 
-extern	cvar_t	cl_yawspeed;
-extern	cvar_t	cl_pitchspeed;
+extern console_variable_t client_yaw_speed;
+extern console_variable_t client_pitch_speed;
 
-extern	cvar_t	cl_anglespeedkey;
+extern console_variable_t client_angle_speed_key;
 
-extern	cvar_t	cl_shownet;
-extern	cvar_t	cl_sbar;
-extern	cvar_t	cl_hudswap;
+extern console_variable_t client_show_network;
+extern console_variable_t client_status_bar;
+extern console_variable_t client_hud_swap;
 
-extern	cvar_t	cl_pitchdriftspeed;
-extern	cvar_t	lookspring;
-extern	cvar_t	lookstrafe;
-extern	cvar_t	sensitivity;
+extern console_variable_t client_pitch_drift_speed;
+extern console_variable_t look_spring;
+extern console_variable_t look_strafe;
+extern console_variable_t sensitivity;
 
-extern	cvar_t	m_pitch;
-extern	cvar_t	m_yaw;
-extern	cvar_t	m_forward;
-extern	cvar_t	m_side;
+extern console_variable_t mouse_pitch;
+extern console_variable_t mouse_yaw;
+extern console_variable_t mouse_forward;
+extern console_variable_t mouse_side;
 
-extern cvar_t		_windowed_mouse;
+extern console_variable_t windowed_mouse;
 
-extern	cvar_t	name;
+extern console_variable_t client_name;
 
+constexpr int32_t STATIC_ENTITIES_MAX = 128; // torches, etc
 
-#define	MAX_STATIC_ENTITIES	128			// torches, etc
-
-extern	client_state_t	cl;
+extern client_state_t client_state;
 
 // FIXME, allocate dynamically
-extern	entity_state_t	cl_baselines[MAX_EDICTS];
-extern	efrag_t			cl_efrags[MAX_EFRAGS];
-extern	entity_t		cl_static_entities[MAX_STATIC_ENTITIES];
-extern	lightstyle_t	cl_lightstyle[MAX_LIGHTSTYLES];
-extern	dlight_t		cl_dlights[MAX_DLIGHTS];
+extern entity_state_t client_baselines[EDICTS_MAX];
+extern entity_fragment_t client_entity_fragments[ENTITY_FRAGMENTS_MAX];
+extern client_entity_t client_static_entities[STATIC_ENTITIES_MAX];
+extern light_style_t client_light_style[LIGHT_STYLES_MAX];
+extern dynamic_light_t client_dynamic_lights[DYNAMIC_LIGHTS_MAX];
 
-extern	qboolean	nomaster;
-extern float	server_version;	// version of server we connected to
+extern bool no_master;
+extern float server_version; // version of server we connected to
 
 //=============================================================================
-
 
 //
 // cl_main
 //
-dlight_t *CL_AllocDlight (int key);
-void	CL_DecayLights (void);
+[[nodiscard]] dynamic_light_t *client_dynamic_light_allocate(int32_t key);
+void client_lights_decay(void);
 
-void CL_Init (void);
-void Host_WriteConfiguration (void);
+void client_initialize(void);
+void host_configuration_write(void);
 
-void CL_EstablishConnection (char *host);
+void client_connection_establish(const char *host);
 
-void CL_Disconnect (void);
-void CL_Disconnect_f (void);
-void CL_NextDemo (void);
-qboolean CL_DemoBehind(void);
+void client_disconnect(void);
+void client_demo_next(void);
+[[nodiscard]] bool client_demo_behind(void);
 
-void CL_BeginServerConnect(void);
+void client_server_connect_begin(void);
 
-#define			MAX_VISEDICTS	256
-extern	int				cl_numvisedicts, cl_oldnumvisedicts;
-extern	entity_t		*cl_visedicts, *cl_oldvisedicts;
-extern	entity_t		cl_visedicts_list[2][MAX_VISEDICTS];
+constexpr int32_t VISIBLE_EDICTS_MAX = 256;
+extern int32_t client_visible_edicts_count, client_visibility_edicts_count_old;
+extern client_entity_t *client_visible_edicts, *client_visibility_edicts_old;
+extern client_entity_t client_visibility_edicts_list[2][VISIBLE_EDICTS_MAX];
 
-extern char emodel_name[], pmodel_name[], prespawn_name[], modellist_name[], soundlist_name[];
+extern const char EYES_MODEL_NAME[], PLAYER_MODEL_NAME[];
 
 //
 // cl_input
 //
-typedef struct
-{
-	int		down[2];		// key nums holding it down
-	int		state;			// low bit is down state
-} kbutton_t;
+typedef struct {
+    int32_t down[2]; // key nums holding it down
+    int32_t state;   // low bit is down state
+} key_button_t;
 
-extern	kbutton_t	in_mlook, in_klook;
-extern 	kbutton_t 	in_strafe;
-extern 	kbutton_t 	in_speed;
+extern key_button_t input_mouse_look, input_keyboard_look;
+extern key_button_t input_strafe;
+extern key_button_t input_speed;
 
-void CL_InitInput (void);
-void CL_SendCmd (void);
-void CL_SendMove (usercmd_t *cmd);
+void client_input_initialize(void);
+void client_command_send(void);
+void client_move_send(user_command_t *command);
 
-void CL_ParseTEnt (void);
-void CL_UpdateTEnts (void);
+void client_temporary_entity_parse(void);
+void client_temporary_entities_update(void);
 
-void CL_ClearState (void);
+void client_state_clear(void);
 
-void CL_ReadPackets (void);
+void client_packets_read(void);
 
-int  CL_ReadFromServer (void);
-void CL_WriteToServer (usercmd_t *cmd);
-void CL_BaseMove (usercmd_t *cmd);
+[[nodiscard]] int32_t client_server_read(void);
+void client_server_write(user_command_t *command);
+void client_move_base(user_command_t *command);
 
-
-float CL_KeyState (kbutton_t *key);
-char *Key_KeynumToString (int keynum);
+[[nodiscard]] float client_key_state(key_button_t *key);
+[[nodiscard]] const char *key_number_to_string(int32_t key_number);
 
 //
-// cl_demo.c
+// client_demo.cpp
 //
-void CL_StopPlayback (void);
-qboolean CL_GetMessage (void);
-void CL_WriteDemoCmd (usercmd_t *pcmd);
-
-void CL_Stop_f (void);
-void CL_Record_f (void);
-void CL_ReRecord_f (void);
-void CL_PlayDemo_f (void);
-void CL_TimeDemo_f (void);
+void client_playback_stop(void);
+[[nodiscard]] bool client_message_get(void);
+void client_demo_command_write(user_command_t *previous_command);
 
 //
-// cl_parse.c
+// client_parse.cpp
 //
-#define NET_TIMINGS 256
-#define NET_TIMINGSMASK 255
-extern int	packet_latency[NET_TIMINGS];
-int CL_CalcNet (void);
-void CL_ParseServerMessage (void);
-void CL_NewTranslation (int slot);
-qboolean	CL_CheckOrDownloadFile (char *filename);
-qboolean CL_IsUploading(void);
-void CL_NextUpload(void);
-void CL_StartUpload (byte *data, int size);
-void CL_StopUpload(void);
+constexpr int32_t NETWORK_TIMINGS = 256;
+constexpr int32_t NETWORK_TIMINGS_MASK = 255;
+extern int32_t packet_latency[NETWORK_TIMINGS];
+[[nodiscard]] int32_t client_network_calculate(void);
+void client_server_message_parse(void);
+void client_translation_new(int32_t slot);
+[[nodiscard]] bool client_file_download_check(char *file_name);
+[[nodiscard]] bool client_upload_is_active(void);
+void client_upload_start(uint8_t *data, int32_t size);
 
 //
 // view.c
 //
-void V_StartPitchDrift (void);
-void V_StopPitchDrift (void);
+void view_pitch_drift_stop(void);
 
-void V_RenderView (void);
-void V_UpdatePalette (void);
-void V_Register (void);
-void V_ParseDamage (void);
-void V_SetContentsColor (int contents);
-void V_CalcBlend (void);
-
+void view_render(void);
+void view_palette_update(void);
+void view_register(void);
+void view_damage_parse(void);
+void view_contents_color_set(int32_t contents);
+void view_blend_calculate(void);
 
 //
 // cl_tent
 //
-void CL_InitTEnts (void);
-void CL_ClearTEnts (void);
+void client_temporary_entities_initialize(void);
+void client_temporary_entities_clear(void);
 
 //
-// cl_ents.c
+// client_entities.cpp
 //
-void CL_SetSolidPlayers (int playernum);
-void CL_SetUpPlayerPrediction(qboolean dopred);
-void CL_EmitEntities (void);
-void CL_ClearProjectiles (void);
-void CL_ParseProjectiles (void);
-void CL_ParsePacketEntities (qboolean delta);
-void CL_SetSolidEntities (void);
-void CL_ParsePlayerinfo (void);
+void client_solid_players_set(int32_t player_number);
+void client_player_prediction_set_up(bool do_progs_edict);
+void client_entities_emit(void);
+void client_projectiles_clear(void);
+void client_projectiles_parse(void);
+void client_packet_entities_parse(bool delta);
+void client_solid_entities_set(void);
+void client_player_info_parse(void);
 
 //
-// cl_pred.c
+// client_prediction.cpp
 //
-void CL_InitPrediction (void);
-void CL_PredictMove (void);
-void CL_PredictUsercmd (player_state_t *from, player_state_t *to, usercmd_t *u, qboolean spectator);
+void client_prediction_initialize(void);
+void client_move_predict(void);
+void client_user_command_predict(
+    player_state_t *from, player_state_t *to, user_command_t *user_command, bool spectator
+);
 
 //
-// cl_cam.c
+// client_camera.cpp
 //
-#define CAM_NONE	0
-#define CAM_TRACK	1
+constexpr int32_t CAMERA_NONE = 0;
+constexpr int32_t CAMERA_TRACK = 1;
 
-extern	int		autocam;
-extern int spec_track; // player# of who we are tracking
+extern int32_t automatic_camera;
+extern int32_t spec_track; // player# of who we are tracking
 
-qboolean Cam_DrawViewModel(void);
-qboolean Cam_DrawPlayer(int playernum);
-void Cam_Track(usercmd_t *cmd);
-void Cam_FinishMove(usercmd_t *cmd);
-void Cam_Reset(void);
-void CL_InitCam(void);
+[[nodiscard]] bool camera_view_model_draw(void);
+[[nodiscard]] bool camera_player_draw(int32_t player_number);
+void camera_track(user_command_t *command);
+void camera_move_finish(user_command_t *command);
+void camera_reset(void);
+void client_camera_initialize(void);
 
 //
 // skin.c
 //
 
-typedef struct
-{
-    char	manufacturer;
-    char	version;
-    char	encoding;
-    char	bits_per_pixel;
-    unsigned short	xmin,ymin,xmax,ymax;
-    unsigned short	hres,vres;
-    unsigned char	palette[48];
-    char	reserved;
-    char	color_planes;
-    unsigned short	bytes_per_line;
-    unsigned short	palette_type;
-    char	filler[58];
-    unsigned char	data;			// unbounded
+typedef struct {
+    char manufacturer;
+    char version;
+    char encoding;
+    char bits_per_pixel;
+    uint16_t x_min, y_min, x_max, y_max;
+    uint16_t horizontal_resolution, vertical_resolution;
+    uint8_t palette[48];
+    char reserved;
+    char color_planes;
+    uint16_t bytes_per_line;
+    uint16_t palette_type;
+    char filler[58];
+    uint8_t data; // unbounded
 } pcx_t;
 
+void skin_find(player_info_t *player_info);
+[[nodiscard]] uint8_t *skin_cache(skin_t *skin);
+void skin_download_next(void);
 
-void	Skin_Find (player_info_t *sc);
-byte	*Skin_Cache (skin_t *skin);
-void	Skin_Skins_f (void);
-void	Skin_AllSkins_f (void);
-void	Skin_NextDownload (void);
+constexpr int32_t REMOTE_SCREENSHOT_WIDTH = 320;
+constexpr int32_t REMOTE_SCREENSHOT_HEIGHT = 200;
 
-#define RSSHOT_WIDTH 320
-#define RSSHOT_HEIGHT 200
+extern console_variable_t show_frames_per_second;
+extern int32_t frames_per_second_count;
+extern console_variable_t client_predict_players;
+extern console_variable_t client_predict_players_2;
+extern console_variable_t client_solid_players;
+extern int32_t parse_count_model;
+extern double parse_count_time;
+extern int32_t client_player_index;
+extern int32_t client_flag_index;
+extern int32_t client_spike_index;
+[[nodiscard]] client_entity_t *client_temporary_entity_new(void);
+extern console_variable_t base_skin;
+extern console_variable_t no_skins;
+
+#endif // CLIENT_H

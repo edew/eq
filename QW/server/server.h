@@ -17,179 +17,175 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+#ifndef SERVER_H
+#define SERVER_H
+
 // server.h
 
-#define	QW_SERVER
+constexpr int32_t MASTERS_MAX = 8; // max recipients for heartbeat packets
 
-#define	MAX_MASTERS	8				// max recipients for heartbeat packets
-
-#define	MAX_SIGNON_BUFFERS	8
+constexpr int32_t SIGNON_BUFFERS_MAX = 8;
 
 typedef enum {
-	ss_dead,			// no map loaded
-	ss_loading,			// spawning level edicts
-	ss_active			// actively running
+    SERVER_STATE_DEAD,    // no map loaded
+    SERVER_STATE_LOADING, // spawning level edicts
+    SERVER_STATE_ACTIVE   // actively running
 } server_state_t;
+
 // some qc commands are only valid before the server has finished
 // initializing (precache commands, static sounds / objects, etc)
 
-typedef struct
-{
-	qboolean	active;				// false when server is going down
-	server_state_t	state;			// precache commands are only valid during load
+typedef struct {
+    bool active;          // false when server is going down
+    server_state_t state; // precache commands are only valid during load
 
-	double		time;
-	
-	int			lastcheck;			// used by PF_checkclient
-	double		lastchecktime;		// for monster ai 
+    double time;
 
-	qboolean	paused;				// are we paused?
+    int32_t check_last;     // used by builtin_client_check
+    double check_time_last; // for monster ai
 
-	//check player/eyes models for hacks
-	unsigned	model_player_checksum;
-	unsigned	eyes_player_checksum;
-	
-	char		name[64];			// map name
-	char		modelname[MAX_QPATH];		// maps/<name>.bsp, for model_precache[0]
-	struct model_s 	*worldmodel;
-	char		*model_precache[MAX_MODELS];	// NULL terminated
-	char		*sound_precache[MAX_SOUNDS];	// NULL terminated
-	char		*lightstyles[MAX_LIGHTSTYLES];
-	struct model_s		*models[MAX_MODELS];
+    bool paused; // are we paused?
 
-	int			num_edicts;			// increases towards MAX_EDICTS
-	edict_t		*edicts;			// can NOT be array indexed, because
-									// edict_t is variable sized, but can
-									// be used to reference the world ent
+    //check player/eyes models for hacks
+    uint32_t model_player_check_sum;
+    uint32_t eyes_player_check_sum;
 
-	byte		*pvs, *phs;			// fully expanded and decompressed
+    char name[64];                   // map name
+    char model_name[QUAKE_PATH_MAX]; // maps/<name>.bsp, for model_precache[0]
+    struct model_t *world_model;
+    const char *model_precache[MODELS_MAX]; // NULL terminated
+    const char *sound_precache[SOUNDS_MAX]; // NULL terminated
+    const char *light_styles[LIGHT_STYLES_MAX];
+    struct model_t *models[MODELS_MAX];
 
-	// added to every client's unreliable buffer each frame, then cleared
-	sizebuf_t	datagram;
-	byte		datagram_buf[MAX_DATAGRAM];
+    int32_t edicts_count; // increases towards EDICTS_MAX
+    edict_t *edicts;      // can NOT be array indexed, because
+                          // edict_t is variable sized, but can
+                          // be used to reference the world ent
 
-	// added to every client's reliable buffer each frame, then cleared
-	sizebuf_t	reliable_datagram;
-	byte		reliable_datagram_buf[MAX_MSGLEN];
+    uint8_t *pvs, *phs; // fully expanded and decompressed
 
-	// the multicast buffer is used to send a message to a set of clients
-	sizebuf_t	multicast;
-	byte		multicast_buf[MAX_MSGLEN];
+    // added to every client's unreliable buffer each frame, then cleared
+    sized_buffer_t datagram;
+    uint8_t datagram_buffer[DATAGRAM_MAX];
 
-	// the master buffer is used for building log packets
-	sizebuf_t	master;
-	byte		master_buf[MAX_DATAGRAM];
+    // added to every client's reliable buffer each frame, then cleared
+    sized_buffer_t reliable_datagram;
+    uint8_t reliable_datagram_buffer[MESSAGE_LENGTH_MAX];
 
-	// the signon buffer will be sent to each client as they connect
-	// includes the entity baselines, the static entities, etc
-	// large levels will have >MAX_DATAGRAM sized signons, so 
-	// multiple signon messages are kept
-	sizebuf_t	signon;
-	int			num_signon_buffers;
-	int			signon_buffer_size[MAX_SIGNON_BUFFERS];
-	byte		signon_buffers[MAX_SIGNON_BUFFERS][MAX_DATAGRAM];
+    // the multicast buffer is used to send a message to a set of clients
+    sized_buffer_t multicast;
+    uint8_t multicast_buffer[MESSAGE_LENGTH_MAX];
+
+    // the master buffer is used for building log packets
+    sized_buffer_t master;
+    uint8_t master_buffer[DATAGRAM_MAX];
+
+    // the signon buffer will be sent to each client as they connect
+    // includes the entity baselines, the static entities, etc
+    // large levels will have >DATAGRAM_MAX sized signons, so
+    // multiple signon messages are kept
+    sized_buffer_t signon;
+    int32_t signon_buffers_count;
+    int32_t signon_buffer_size[SIGNON_BUFFERS_MAX];
+    uint8_t signon_buffers[SIGNON_BUFFERS_MAX][DATAGRAM_MAX];
 } server_t;
 
+constexpr int32_t SPAWN_PARAMETERS_COUNT = 16;
 
-#define	NUM_SPAWN_PARMS			16
-
-typedef enum
-{
-	cs_free,		// can be reused for a new connection
-	cs_zombie,		// client has been disconnected, but don't reuse
-					// connection for a couple seconds
-	cs_connected,	// has been assigned to a client_t, but not in game yet
-	cs_spawned		// client is fully in game
+typedef enum {
+    CLIENT_SLOT_FREE,   // can be reused for a new connection
+    CLIENT_SLOT_ZOMBIE, // client has been disconnected, but don't reuse
+    // connection for a couple seconds
+    CLIENT_SLOT_CONNECTED, // has been assigned to a server_client_t, but not in game yet
+    CLIENT_SLOT_SPAWNED    // client is fully in game
 } client_state_t;
 
-typedef struct
-{
-	// received from client
+typedef struct {
+    // received from client
 
-	// reply
-	double				senttime;
-	float				ping_time;
-	packet_entities_t	entities;
+    // reply
+    double sent_time;
+    float ping_time;
+    packet_entities_t entities;
 } client_frame_t;
 
-#define MAX_BACK_BUFFERS 4
+constexpr int32_t BACK_BUFFERS_MAX = 4;
 
-typedef struct client_s
-{
-	client_state_t	state;
+typedef struct server_client_t {
+    client_state_t state;
 
-	int				spectator;			// non-interactive
+    int32_t spectator; // non-interactive
 
-	qboolean		sendinfo;			// at end of frame, send info to all
-										// this prevents malicious multiple broadcasts
-	float			lastnametime;		// time of last name change
-	int				lastnamecount;		// time of last name change
-	unsigned		checksum;			// checksum for calcs
-	qboolean		drop;				// lose this guy next opportunity
-	int				lossage;			// loss percentage
+    bool send_info;          // at end of frame, send info to all
+                             // this prevents malicious multiple broadcasts
+    float name_time_last;    // time of last name change
+    int32_t name_count_last; // time of last name change
+    uint32_t check_sum;      // checksum for calcs
+    bool drop;               // lose this guy next opportunity
+    int32_t loss_percentage; // loss percentage
 
-	int				userid;							// identifying number
-	char			userinfo[MAX_INFO_STRING];		// infostring
+    int32_t user_identifier;         // identifying number
+    char user_info[INFO_STRING_MAX]; // infostring
 
-	usercmd_t		lastcmd;			// for filling in big drops and partial predictions
-	double			localtime;			// of last message
-	int				oldbuttons;
+    user_command_t command_last; // for filling in big drops and partial predictions
+    double local_time;           // of last message
+    int32_t buttons_old;
 
-	float			maxspeed;			// localized maxspeed
-	float			entgravity;			// localized ent gravity
+    float speed_max;      // localized maxspeed
+    float entity_gravity; // localized ent gravity
 
-	edict_t			*edict;				// EDICT_NUM(clientnum+1)
-	char			name[32];			// for printing to other people
-										// extracted from userinfo
-	int				messagelevel;		// for filtering printed messages
+    edict_t *edict;        // edict_from_number(clientnum+1)
+    char name[32];         // for printing to other people
+                           // extracted from userinfo
+    int32_t message_level; // for filtering printed messages
 
-	// the datagram is written to after every frame, but only cleared
-	// when it is sent out to the client.  overflow is tolerated.
-	sizebuf_t		datagram;
-	byte			datagram_buf[MAX_DATAGRAM];
+    // the datagram is written to after every frame, but only cleared
+    // when it is sent out to the client.  overflow is tolerated.
+    sized_buffer_t datagram;
+    uint8_t datagram_buffer[DATAGRAM_MAX];
 
-	// back buffers for client reliable data
-	sizebuf_t	backbuf;
-	int			num_backbuf;
-	int			backbuf_size[MAX_BACK_BUFFERS];
-	byte		backbuf_data[MAX_BACK_BUFFERS][MAX_MSGLEN];
+    // back buffers for client reliable data
+    sized_buffer_t back_buffer;
+    int32_t back_buffer_count;
+    int32_t back_buffer_size[BACK_BUFFERS_MAX];
+    uint8_t back_buffer_data[BACK_BUFFERS_MAX][MESSAGE_LENGTH_MAX];
 
-	double			connection_started;	// or time of disconnect for zombies
-	qboolean		send_message;		// set on frames a datagram arived on
+    double connection_started; // or time of disconnect for zombies
+    bool send_message;         // set on frames a datagram arived on
 
-// spawn parms are carried from level to level
-	float			spawn_parms[NUM_SPAWN_PARMS];
+    // spawn parms are carried from level to level
+    float spawn_parameters[SPAWN_PARAMETERS_COUNT];
 
-// client known data for deltas	
-	int				old_frags;
-	
-	int				stats[MAX_CL_STATS];
+    // client known data for deltas
+    int32_t frags_old;
 
+    int32_t stats[CLIENT_STATS_MAX];
 
-	client_frame_t	frames[UPDATE_BACKUP];	// updates can be deltad from here
+    client_frame_t frames[UPDATE_BACKUP]; // updates can be deltad from here
 
-	FILE			*download;			// file being downloaded
-	int				downloadsize;		// total bytes
-	int				downloadcount;		// bytes sent
+    FILE *download;         // file being downloaded
+    int32_t download_size;  // total bytes
+    int32_t download_count; // bytes sent
 
-	int				spec_track;			// entnum of player tracking
+    int32_t spec_track; // entnum of player tracking
 
-	double			whensaid[10];       // JACK: For floodprots
- 	int			whensaidhead;       // Head value for floodprots
- 	double			lockedtill;
+    double when_said[10];   // JACK: For floodprots
+    int32_t when_said_head; // Head value for floodprots
+    double locked_till;
 
-	qboolean		upgradewarn;		// did we warn him?
+    bool upgrade_warn; // did we warn him?
 
-	FILE			*upload;
-	char			uploadfn[MAX_QPATH];
-	netadr_t		snap_from;
-	qboolean		remote_snap;
- 
-//===== NETWORK ============
-	int				chokecount;
-	int				delta_sequence;		// -1 = no compression
-	netchan_t		netchan;
-} client_t;
+    FILE *upload;
+    char upload_file_name[QUAKE_PATH_MAX];
+    network_address_t snap_from;
+    bool remote_snap;
+
+    //===== NETWORK ============
+    int32_t choke_count;
+    int32_t delta_sequence; // -1 = no compression
+    network_channel_t network_channel;
+} server_client_t;
 
 // a client can leave the server in one of four ways:
 // dropping properly by quiting or disconnecting
@@ -199,258 +195,288 @@ typedef struct client_s
 
 //=============================================================================
 
+constexpr int32_t STAT_FRAMES = 100;
 
-#define	STATFRAMES	100
-typedef struct
-{
-	double	active;
-	double	idle;
-	int		count;
-	int		packets;
+typedef struct {
+    double active;
+    double idle;
+    int32_t count;
+    int32_t packets;
 
-	double	latched_active;
-	double	latched_idle;
-	int		latched_packets;
-} svstats_t;
+    double latched_active;
+    double latched_idle;
+    int32_t latched_packets;
+} server_stats_t;
 
-// MAX_CHALLENGES is made large to prevent a denial
+// CHALLENGES_MAX is made large to prevent a denial
 // of service attack that could cycle all of them
 // out before legitimate users connected
-#define	MAX_CHALLENGES	1024
+constexpr int32_t CHALLENGES_MAX = 1024;
 
-typedef struct
-{
-	netadr_t	adr;
-	int			challenge;
-	int			time;
+typedef struct {
+    network_address_t address;
+    int32_t challenge;
+    int32_t time;
 } challenge_t;
 
-typedef struct
-{
-	int			spawncount;			// number of servers spawned since start,
-									// used to check late spawns
-	client_t	clients[MAX_CLIENTS];
-	int			serverflags;		// episode completion information
-	
-	double		last_heartbeat;
-	int			heartbeat_sequence;
-	svstats_t	stats;
+typedef struct {
+    int32_t spawn_count; // number of servers spawned since start,
+                         // used to check late spawns
+    server_client_t clients[CLIENTS_MAX];
+    int32_t server_flags; // episode completion information
 
-	char		info[MAX_SERVERINFO_STRING];
+    double heartbeat_last;
+    int32_t heartbeat_sequence;
+    server_stats_t stats;
 
-	// log messages are used so that fraglog processes can get stats
-	int			logsequence;	// the message currently being filled
-	double		logtime;		// time of last swap
-	sizebuf_t	log[2];
-	byte		log_buf[2][MAX_DATAGRAM];
+    char info[SERVER_INFO_STRING_MAX];
 
-	challenge_t	challenges[MAX_CHALLENGES];	// to prevent invalid IPs from connecting
+    // log messages are used so that fraglog processes can get stats
+    int32_t log_sequence; // the message currently being filled
+    double log_time;      // time of last swap
+    sized_buffer_t log[2];
+    uint8_t log_buffer[2][DATAGRAM_MAX];
+
+    challenge_t challenges[CHALLENGES_MAX]; // to prevent invalid IPs from connecting
 } server_static_t;
 
 //=============================================================================
 
 // edict->movetype values
-#define	MOVETYPE_NONE			0		// never moves
-#define	MOVETYPE_ANGLENOCLIP	1
-#define	MOVETYPE_ANGLECLIP		2
-#define	MOVETYPE_WALK			3		// gravity
-#define	MOVETYPE_STEP			4		// gravity, special edge handling
-#define	MOVETYPE_FLY			5
-#define	MOVETYPE_TOSS			6		// gravity
-#define	MOVETYPE_PUSH			7		// no clip to world, push and crush
-#define	MOVETYPE_NOCLIP			8
-#define	MOVETYPE_FLYMISSILE		9		// extra size to monsters
-#define	MOVETYPE_BOUNCE			10
+constexpr int32_t MOVE_TYPE_NONE = 0; // never moves
+constexpr int32_t MOVE_TYPE_ANGLE_NOCLIP = 1;
+constexpr int32_t MOVE_TYPE_ANGLE_CLIP = 2;
+constexpr int32_t MOVE_TYPE_WALK = 3; // gravity
+constexpr int32_t MOVE_TYPE_STEP = 4; // gravity, special edge handling
+constexpr int32_t MOVE_TYPE_FLY = 5;
+constexpr int32_t MOVE_TYPE_TOSS = 6; // gravity
+constexpr int32_t MOVE_TYPE_PUSH = 7; // no clip to world, push and crush
+constexpr int32_t MOVE_TYPE_NOCLIP = 8;
+constexpr int32_t MOVE_TYPE_FLY_MISSILE = 9; // extra size to monsters
+constexpr int32_t MOVE_TYPE_BOUNCE = 10;
 
 // edict->solid values
-#define	SOLID_NOT				0		// no interaction with other objects
-#define	SOLID_TRIGGER			1		// touch on edge, but not blocking
-#define	SOLID_BBOX				2		// touch on edge, block
-#define	SOLID_SLIDEBOX			3		// touch on edge, but not an onground
-#define	SOLID_BSP				4		// bsp clip, touch on edge, block
+constexpr int32_t SOLID_NOT = 0;          // no interaction with other objects
+constexpr int32_t SOLID_TRIGGER = 1;      // touch on edge, but not blocking
+constexpr int32_t SOLID_BOUNDING_BOX = 2; // touch on edge, block
+constexpr int32_t SOLID_SLIDE_BOX = 3;    // touch on edge, but not an onground
+constexpr int32_t SOLID_BSP = 4;          // bsp clip, touch on edge, block
 
 // edict->deadflag values
-#define	DEAD_NO					0
-#define	DEAD_DYING				1
-#define	DEAD_DEAD				2
+constexpr int32_t DEAD_NO = 0;
+constexpr int32_t DEAD_DYING = 1;
+constexpr int32_t DEAD_DEAD = 2;
 
-#define	DAMAGE_NO				0
-#define	DAMAGE_YES				1
-#define	DAMAGE_AIM				2
+constexpr int32_t DAMAGE_NO = 0;
+constexpr int32_t DAMAGE_YES = 1;
+constexpr int32_t DAMAGE_AIM = 2;
 
 // edict->flags
-#define	FL_FLY					1
-#define	FL_SWIM					2
-#define	FL_GLIMPSE				4
-#define	FL_CLIENT				8
-#define	FL_INWATER				16
-#define	FL_MONSTER				32
-#define	FL_GODMODE				64
-#define	FL_NOTARGET				128
-#define	FL_ITEM					256
-#define	FL_ONGROUND				512
-#define	FL_PARTIALGROUND		1024	// not all corners are valid
-#define	FL_WATERJUMP			2048	// player jumping out of water
+constexpr int32_t ENTITY_FLAG_FLY = 1;
+constexpr int32_t ENTITY_FLAG_SWIM = 2;
+constexpr int32_t ENTITY_FLAG_GLIMPSE = 4;
+constexpr int32_t ENTITY_FLAG_CLIENT = 8;
+constexpr int32_t ENTITY_FLAG_IN_WATER = 16;
+constexpr int32_t ENTITY_FLAG_MONSTER = 32;
+constexpr int32_t ENTITY_FLAG_GOD_MODE = 64;
+constexpr int32_t ENTITY_FLAG_NO_TARGET = 128;
+constexpr int32_t ENTITY_FLAG_ITEM = 256;
+constexpr int32_t ENTITY_FLAG_ON_GROUND = 512;
+constexpr int32_t ENTITY_FLAG_PARTIAL_GROUND = 1024; // not all corners are valid
+constexpr int32_t ENTITY_FLAG_WATER_JUMP = 2048;     // player jumping out of water
 
 // entity effects
 
-//define	EF_BRIGHTFIELD			1
-//define	EF_MUZZLEFLASH 			2
-#define	EF_BRIGHTLIGHT 			4
-#define	EF_DIMLIGHT 			8
+//define	EFFECT_BRIGHT_FIELD			1
+//define	EFFECT_MUZZLE_FLASH 			2
 
+constexpr int32_t SPAWN_FLAG_NOT_EASY = 256;
+constexpr int32_t SPAWN_FLAG_NOT_MEDIUM = 512;
+constexpr int32_t SPAWN_FLAG_NOT_HARD = 1024;
+constexpr int32_t SPAWN_FLAG_NOT_DEATHMATCH = 2048;
 
-#define	SPAWNFLAG_NOT_EASY			256
-#define	SPAWNFLAG_NOT_MEDIUM		512
-#define	SPAWNFLAG_NOT_HARD			1024
-#define	SPAWNFLAG_NOT_DEATHMATCH	2048
+constexpr int32_t MULTICAST_ALL = 0;
+constexpr int32_t MULTICAST_PHS = 1;
+constexpr int32_t MULTICAST_PVS = 2;
 
-#define	MULTICAST_ALL			0
-#define	MULTICAST_PHS			1
-#define	MULTICAST_PVS			2
-
-#define	MULTICAST_ALL_R			3
-#define	MULTICAST_PHS_R			4
-#define	MULTICAST_PVS_R			5
+constexpr int32_t MULTICAST_ALL_R = 3;
+constexpr int32_t MULTICAST_PHS_R = 4;
+constexpr int32_t MULTICAST_PVS_R = 5;
 
 //============================================================================
 
-extern	cvar_t	sv_mintic, sv_maxtic;
-extern	cvar_t	sv_maxspeed;
+extern console_variable_t server_tic_min, server_tic_max;
+extern console_variable_t server_speed_max;
 
-extern	netadr_t	master_adr[MAX_MASTERS];	// address of the master server
+extern network_address_t master_address[MASTERS_MAX]; // address of the master server
 
-extern	cvar_t	spawn;
-extern	cvar_t	teamplay;
-extern	cvar_t	deathmatch;
-extern	cvar_t	fraglimit;
-extern	cvar_t	timelimit;
+extern console_variable_t spawn;
+extern console_variable_t team_play;
+extern console_variable_t deathmatch;
+extern console_variable_t frag_limit;
+extern console_variable_t time_limit;
 
-extern	server_static_t	svs;				// persistant server info
-extern	server_t		sv;					// local server
+extern server_static_t server_static; // persistant server info
+extern server_t server;               // local server
 
-extern	client_t	*host_client;
+extern server_client_t *host_client;
 
-extern	edict_t		*sv_player;
+extern edict_t *server_player;
 
-extern	char		localmodels[MAX_MODELS][5];	// inline model names for precache
+extern char local_models[MODELS_MAX][5]; // inline model names for precache
 
-extern	char		localinfo[MAX_LOCALINFO_STRING+1];
+extern char local_info[LOCAL_INFO_STRING_MAX + 1];
 
-extern	int			host_hunklevel;
-extern	FILE		*sv_logfile;
-extern	FILE		*sv_fraglogfile;
+extern int32_t host_hunk_level;
+extern FILE *server_log_file;
+extern FILE *server_frag_log_file;
 
 //===========================================================
 
 //
-// sv_main.c
+// server_main.cpp
 //
-void SV_Shutdown (void);
-void SV_Frame (float time);
-void SV_FinalMessage (char *message);
-void SV_DropClient (client_t *drop);
+void server_shutdown(void);
+void server_frame(float time);
+void server_final_message(const char *message);
+void server_client_drop(server_client_t *drop);
 
-int SV_CalcPing (client_t *cl);
-void SV_FullClientUpdate (client_t *client, sizebuf_t *buf);
+[[nodiscard]] int32_t server_ping_calculate(server_client_t *client);
+void server_full_client_update(server_client_t *client, sized_buffer_t *buffer);
 
-int SV_ModelIndex (char *name);
+[[nodiscard]] int32_t server_model_index(const char *name);
 
-qboolean SV_CheckBottom (edict_t *ent);
-qboolean SV_movestep (edict_t *ent, vec3_t move, qboolean relink);
+[[nodiscard]] bool server_bottom_check(edict_t *entity);
+[[nodiscard]] bool server_move_step(edict_t *entity, vector_3_t move, bool relink);
 
-void SV_WriteClientdataToMessage (client_t *client, sizebuf_t *msg);
+void server_client_data_to_message_write(server_client_t *client, sized_buffer_t *message);
 
-void SV_MoveToGoal (void);
+void server_goal_move_to(void);
 
-void SV_SaveSpawnparms (void);
+void server_spawn_parameters_save(void);
 
-void SV_Physics_Client (edict_t	*ent);
+void server_physics_client(edict_t *entity);
 
-void SV_ExecuteUserCommand (char *s);
-void SV_InitOperatorCommands (void);
+void server_user_command_execute(char *string);
+void server_operator_commands_initialize(void);
 
-void SV_SendServerinfo (client_t *client);
-void SV_ExtractFromUserinfo (client_t *cl);
+void server_info_send(server_client_t *client);
+void server_user_info_extract(server_client_t *other_client);
 
-
-void Master_Heartbeat (void);
-void Master_Packet (void);
-
-//
-// sv_init.c
-//
-void SV_SpawnServer (char *server);
-void SV_FlushSignon (void);
-
+void master_heartbeat(void);
+void master_packet(void);
 
 //
-// sv_phys.c
+// server_init.cpp
 //
-void SV_ProgStartFrame (void);
-void SV_Physics (void);
-void SV_CheckVelocity (edict_t *ent);
-void SV_AddGravity (edict_t *ent, float scale);
-qboolean SV_RunThink (edict_t *ent);
-void SV_Physics_Toss (edict_t *ent);
-void SV_RunNewmis (void);
-void SV_Impact (edict_t *e1, edict_t *e2);
-void SV_SetMoveVars(void);
+void server_spawn_map(const char *map_name);
+void server_signon_flush(void);
 
 //
-// sv_send.c
+// server_physics.cpp
 //
-void SV_SendClientMessages (void);
-
-void SV_Multicast (vec3_t origin, int to);
-void SV_StartSound (edict_t *entity, int channel, char *sample, int volume,
-    float attenuation);
-void SV_ClientPrintf (client_t *cl, int level, char *fmt, ...);
-void SV_BroadcastPrintf (int level, char *fmt, ...);
-void SV_BroadcastCommand (char *fmt, ...);
-void SV_SendMessagesToAll (void);
-void SV_FindModelNumbers (void);
+void server_progs_start_frame(void);
+void server_physics(void);
+void server_velocity_check(edict_t *entity);
+void server_gravity_add(edict_t *entity, float scale);
+[[nodiscard]] bool server_think_run(edict_t *entity);
+void server_physics_toss(edict_t *entity);
+void server_new_missile_run(void);
+void server_impact(edict_t *edict_1, edict_t *edict_2);
+void server_move_variables_set(void);
 
 //
-// sv_user.c
+// server_send.cpp
 //
-void SV_ExecuteClientMessage (client_t *cl);
-void SV_UserInit (void);
-void SV_TogglePause (const char *msg);
+void server_client_messages_send(void);
 
+void server_multicast(vector_3_t origin, int32_t to);
+void server_sound_start(
+    edict_t *entity, int32_t channel, const char *sample, int32_t volume, float attenuation
+);
+__attribute__((format(printf, 3, 4))) void
+server_client_printf(server_client_t *client, int32_t level, const char *format, ...);
+__attribute__((format(printf, 2, 3))) void
+server_broadcast_printf(int32_t level, const char *format, ...);
+__attribute__((format(printf, 1, 2))) void server_broadcast_command(const char *format, ...);
+void server_messages_to_all_send(void);
+void server_model_numbers_find(void);
+
+//
+// server_user.cpp
+//
+void server_client_message_execute(server_client_t *client);
+void server_user_initialize(void);
+void server_pause_toggle(const char *message);
 
 //
 // svonly.c
 //
-typedef enum {RD_NONE, RD_CLIENT, RD_PACKET} redirect_t;
-void SV_BeginRedirect (redirect_t rd);
-void SV_EndRedirect (void);
+typedef enum {
+    REDIRECT_NONE,
+    REDIRECT_CLIENT,
+    REDIRECT_PACKET
+} redirect_t;
+
+void server_redirect_begin(redirect_t redirect);
+void server_redirect_end(void);
 
 //
-// sv_ccmds.c
+// server_console_commands.cpp
 //
-void SV_Status_f (void);
+// server_status_command is declared in command_identifiers.h
 
 //
-// sv_ents.c
+// server_entities.cpp
 //
-void SV_WriteEntitiesToClient (client_t *client, sizebuf_t *msg);
+void server_entities_to_client_write(server_client_t *client, sized_buffer_t *message);
 
 //
-// sv_nchan.c
+// server_network_channel.cpp
 //
 
-void ClientReliableCheckBlock(client_t *cl, int maxsize);
-void ClientReliable_FinishWrite(client_t *cl);
-void ClientReliableWrite_Begin(client_t *cl, int c, int maxsize);
-void ClientReliableWrite_Angle(client_t *cl, float f);
-void ClientReliableWrite_Angle16(client_t *cl, float f);
-void ClientReliableWrite_Byte(client_t *cl, int c);
-void ClientReliableWrite_Char(client_t *cl, int c);
-void ClientReliableWrite_Float(client_t *cl, float f);
-void ClientReliableWrite_Coord(client_t *cl, float f);
-void ClientReliableWrite_Long(client_t *cl, int c);
-void ClientReliableWrite_Short(client_t *cl, int c);
-void ClientReliableWrite_String(client_t *cl, char *s);
-void ClientReliableWrite_SZ(client_t *cl, void *data, int len);
+void client_reliable_check_block(server_client_t *client, int32_t size_max);
+void client_reliable_write_finish(server_client_t *client);
+void client_reliable_write_begin(server_client_t *client, int32_t character, int32_t size_max);
+void client_reliable_write_angle(server_client_t *client, float factor);
+void client_reliable_write_angle_16(server_client_t *client, float factor);
+void client_reliable_write_byte(server_client_t *client, int32_t character);
+void client_reliable_write_char(server_client_t *client, int32_t character);
+void client_reliable_write_float(server_client_t *client, float factor);
+void client_reliable_write_coordinate(server_client_t *client, float factor);
+void client_reliable_write_long(server_client_t *client, int32_t character);
+void client_reliable_write_short(server_client_t *client, int32_t character);
+void client_reliable_write_string(server_client_t *client, const char *string);
+void client_reliable_write_sized_buffer(server_client_t *client, void *data, int32_t length);
 
+void server_full_client_update_to_client(server_client_t *client, server_client_t *recipient);
+
+extern int32_t flood_protection_per_second;
+extern int32_t flood_protection_seconds_dead;
+extern int32_t flood_protection_messages;
+extern char flood_protection_message[255];
+void server_info_change_send(const char *key, const char *value);
+extern console_variable_t allow_download;
+extern console_variable_t allow_download_skins;
+extern console_variable_t allow_download_models;
+extern console_variable_t allow_download_sounds;
+extern console_variable_t allow_download_maps;
+extern console_variable_t server_high_characters;
+extern console_variable_t server_phs;
+extern console_variable_t pausable;
+[[nodiscard]] bool server_is_paused(void);
+extern console_variable_t server_velocity_max;
+extern console_variable_t server_gravity;
+extern console_variable_t server_stop_speed;
+extern console_variable_t server_spectator_speed_max;
+extern console_variable_t server_accelerate;
+extern console_variable_t server_air_accelerate;
+extern console_variable_t server_water_accelerate;
+extern console_variable_t server_friction;
+extern console_variable_t server_water_friction;
+extern redirect_t server_redirected;
+extern int32_t server_super_nail_model;
+extern int32_t server_player_model;
+extern int32_t server_nail_model;
+
+#endif // SERVER_H

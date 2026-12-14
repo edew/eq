@@ -19,18 +19,23 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // input.h -- external (non-keyboard) input devices
 
-void IN_Init (void);
+#ifndef INPUT_H
+#define INPUT_H
 
-void IN_Shutdown (void);
+void input_initialize(void);
 
-void IN_Commands (void);
+void input_shutdown(void);
+
+void input_commands_process(void);
 // oportunity for devices to stick commands on the script buffer
 
-void IN_Move (usercmd_t *cmd);
+void input_move(user_command_t *command);
 // add additional movement on top of the keyboard move cmd
 
-void IN_ClearStates (void);
+void input_states_clear(void);
 // restores all button and position states to defaults
 
-void IN_SimMouse (int dx, int dy);
+void input_mouse_simulate(int32_t delta_x, int32_t delta_y);
 // mouse movement supplied by the simulator
+
+#endif

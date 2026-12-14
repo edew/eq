@@ -18,11 +18,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
-#ifndef __MODEL__
-#define __MODEL__
+#ifndef MODEL_H
+#define MODEL_H
 
-#include "modelgen.h"
-#include "spritegn.h"
+#include "model_shared.h"
+#include "alias_model_format.h"
+#include "sprite_format.h"
 
 /*
 
@@ -33,14 +34,14 @@ m*_t structures are in-memory
 
 // entity effects
 
-#define	EF_BRIGHTFIELD			1
-#define	EF_MUZZLEFLASH 			2
-#define	EF_BRIGHTLIGHT 			4
-#define	EF_DIMLIGHT 			8
-#define	EF_FLAG1	 			16
-#define	EF_FLAG2	 			32
-#define EF_BLUE					64
-#define EF_RED					128
+constexpr int32_t EFFECT_BRIGHT_FIELD = 1;
+constexpr int32_t EFFECT_MUZZLE_FLASH = 2;
+constexpr int32_t EFFECT_BRIGHT_LIGHT = 4;
+constexpr int32_t EFFECT_DIM_LIGHT = 8;
+constexpr int32_t EFFECT_FLAG_1 = 16;
+constexpr int32_t EFFECT_FLAG_2 = 32;
+constexpr int32_t EFFECT_BLUE = 64;
+constexpr int32_t EFFECT_RED = 128;
 
 /*
 ==============================================================================
@@ -50,142 +51,104 @@ BRUSH MODELS
 ==============================================================================
 */
 
-
 //
 // in memory representation
 //
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
-typedef struct
-{
-	vec3_t		position;
-} mvertex_t;
+typedef struct {
+    vector_3_t position;
+} vertex_memory_t;
 
-#define	SIDE_FRONT	0
-#define	SIDE_BACK	1
-#define	SIDE_ON		2
-
-
-// plane_t structure
-// !!! if this is changed, it must be changed in asm_i386.h too !!!
-typedef struct mplane_s
-{
-	vec3_t	normal;
-	float	dist;
-	byte	type;			// for texture axis selection and fast side tests
-	byte	signbits;		// signx + signy<<1 + signz<<1
-	byte	pad[2];
-} mplane_t;
-
-typedef struct texture_s
-{
-	char		name[16];
-	unsigned	width, height;
-	int			anim_total;				// total tenths in sequence ( 0 = no)
-	int			anim_min, anim_max;		// time for this frame min <=time< max
-	struct texture_s *anim_next;		// in the animation sequence
-	struct texture_s *alternate_anims;	// bmodels in frmae 1 use these
-	unsigned	offsets[MIPLEVELS];		// four mip maps stored
+typedef struct texture_t {
+    char name[16];
+    uint32_t width, height;
+    int32_t animation_total;                // total tenths in sequence ( 0 = no)
+    int32_t animation_min, animation_max;   // time for this frame min <=time< max
+    struct texture_t *animation_next;       // in the animation sequence
+    struct texture_t *alternate_animations; // bmodels in frmae 1 use these
+    uint32_t offsets[MIPMAP_LEVELS];        // four mipmap maps stored
 } texture_t;
 
-
-#define	SURF_PLANEBACK		2
-#define	SURF_DRAWSKY		4
-#define SURF_DRAWSPRITE		8
-#define SURF_DRAWTURB		0x10
-#define SURF_DRAWTILED		0x20
-#define SURF_DRAWBACKGROUND	0x40
+constexpr int32_t SURFACE_PLANE_BACK = 2;
+constexpr int32_t SURFACE_DRAW_SKY = 4;
+constexpr int32_t SURFACE_DRAW_SPRITE = 8;
+constexpr int32_t SURFACE_DRAW_TURBULENCE = 0x10;
+constexpr int32_t SURFACE_DRAW_TILED = 0x20;
+constexpr int32_t SURFACE_DRAW_BACKGROUND = 0x40;
 
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
-typedef struct
-{
-	unsigned short	v[2];
-	unsigned int	cachededgeoffset;
-} medge_t;
+typedef struct {
+    uint16_t v[2];
+    uint32_t cached_edge_offset;
+} edge_memory_t;
 
-typedef struct
-{
-	float		vecs[2][4];
-	float		mipadjust;
-	texture_t	*texture;
-	int			flags;
-} mtexinfo_t;
+typedef struct {
+    float vectors[2][4];
+    float mipmap_adjust;
+    texture_t *texture;
+    int32_t flags;
+} texture_info_memory_t;
 
-typedef struct msurface_s
-{
-	int			visframe;		// should be drawn when node is crossed
+typedef struct surface_memory_t {
+    int32_t visible_frame; // should be drawn when node is crossed
 
-	int			dlightframe;
-	int			dlightbits;
+    int32_t dynamic_light_frame;
+    int32_t dynamic_light_bits;
 
-	mplane_t	*plane;
-	int			flags;
+    plane_memory_t *plane;
+    int32_t flags;
 
-	int			firstedge;	// look up in model->surfedges[], negative numbers
-	int			numedges;	// are backwards edges
-	
-// surface generation data
-	struct surfcache_s	*cachespots[MIPLEVELS];
+    int32_t edge_first;  // look up in model->surfedges[], negative numbers
+    int32_t edges_count; // are backwards edges
 
-	short		texturemins[2];
-	short		extents[2];
+    // surface generation data
+    struct surface_cache_t *cache_spots[MIPMAP_LEVELS];
 
-	mtexinfo_t	*texinfo;
-	
-// lighting info
-	byte		styles[MAXLIGHTMAPS];
-	byte		*samples;		// [numstyles*surfsize]
-} msurface_t;
+    int16_t texture_minimums[2];
+    int16_t extents[2];
 
-typedef struct mnode_s
-{
-// common with leaf
-	int			contents;		// 0, to differentiate from leafs
-	int			visframe;		// node needs to be traversed if current
-	
-	short		minmaxs[6];		// for bounding box culling
+    texture_info_memory_t *texture_info;
 
-	struct mnode_s	*parent;
+    // lighting info
+    uint8_t styles[SURFACE_LIGHT_STYLES_MAX];
+    uint8_t *samples; // [numstyles*surfsize]
+} surface_memory_t;
 
-// node specific
-	mplane_t	*plane;
-	struct mnode_s	*children[2];	
+typedef struct node_memory_t {
+    // common with leaf
+    int32_t contents;      // 0, to differentiate from leafs
+    int32_t visible_frame; // node needs to be traversed if current
 
-	unsigned short		firstsurface;
-	unsigned short		numsurfaces;
-} mnode_t;
+    int16_t minimums_maximums[6]; // for bounding box culling
 
+    struct node_memory_t *parent;
 
+    // node specific
+    plane_memory_t *plane;
+    struct node_memory_t *children[2];
 
-typedef struct mleaf_s
-{
-// common with node
-	int			contents;		// wil be a negative contents number
-	int			visframe;		// node needs to be traversed if current
+    uint16_t surface_first;
+    uint16_t surfaces_count;
+} node_memory_t;
 
-	short		minmaxs[6];		// for bounding box culling
+typedef struct leaf_memory_t {
+    // common with node
+    int32_t contents;      // wil be a negative contents number
+    int32_t visible_frame; // node needs to be traversed if current
 
-	struct mnode_s	*parent;
+    int16_t minimums_maximums[6]; // for bounding box culling
 
-// leaf specific
-	byte		*compressed_vis;
-	struct efrag_s	*efrags;
+    struct node_memory_t *parent;
 
-	msurface_t	**firstmarksurface;
-	int			nummarksurfaces;
-	int			key;			// BSP sequence number for leaf's contents
-	byte		ambient_sound_level[NUM_AMBIENTS];
-} mleaf_t;
+    // leaf specific
+    uint8_t *compressed_visibility;
+    struct entity_fragment_t *entity_fragments;
 
-// !!! if this is changed, it must be changed in asm_i386.h too !!!
-typedef struct
-{
-	dclipnode_t	*clipnodes;
-	mplane_t	*planes;
-	int			firstclipnode;
-	int			lastclipnode;
-	vec3_t		clip_mins;
-	vec3_t		clip_maxs;
-} hull_t;
+    surface_slot_t *mark_surface_first;
+    int32_t mark_surfaces_count;
+    int32_t key; // BSP sequence number for leaf's contents
+    uint8_t ambient_sound_level[AMBIENT_SOUNDS_COUNT];
+} leaf_memory_t;
 
 /*
 ==============================================================================
@@ -195,41 +158,35 @@ SPRITE MODELS
 ==============================================================================
 */
 
-
 // FIXME: shorten these?
-typedef struct mspriteframe_s
-{
-	int		width;
-	int		height;
-	void	*pcachespot;			// remove?
-	float	up, down, left, right;
-	byte	pixels[4];
-} mspriteframe_t;
+typedef struct sprite_frame_memory_t {
+    int32_t width;
+    int32_t height;
+    void *cache_spot_pointer; // remove?
+    float up, down, left, right;
+    uint8_t pixels[4];
+} sprite_frame_memory_t;
 
-typedef struct
-{
-	int				numframes;
-	float			*intervals;
-	mspriteframe_t	*frames[1];
-} mspritegroup_t;
+typedef struct {
+    int32_t frames_count;
+    float *intervals;
+    sprite_frame_memory_t *frames[1];
+} sprite_group_memory_t;
 
-typedef struct
-{
-	spriteframetype_t	type;
-	mspriteframe_t		*frameptr;
-} mspriteframedesc_t;
+typedef struct {
+    sprite_frame_type_t type;
+    sprite_frame_memory_t *frame_pointer;
+} sprite_frame_description_memory_t;
 
-typedef struct
-{
-	int					type;
-	int					maxwidth;
-	int					maxheight;
-	int					numframes;
-	float				beamlength;		// remove?
-	void				*cachespot;		// remove?
-	mspriteframedesc_t	frames[1];
-} msprite_t;
-
+typedef struct {
+    int32_t type;
+    int32_t width_max;
+    int32_t height_max;
+    int32_t frames_count;
+    float beam_length; // remove?
+    void *cache_spot;  // remove?
+    sprite_frame_description_memory_t frames[1];
+} sprite_memory_t;
 
 /*
 ==============================================================================
@@ -240,56 +197,51 @@ Alias models are position independent, so the cache manager can move them.
 ==============================================================================
 */
 
-typedef struct
-{
-	aliasframetype_t	type;
-	trivertx_t			bboxmin;
-	trivertx_t			bboxmax;
-	int					frame;
-	char				name[16];
-} maliasframedesc_t;
-
-typedef struct
-{
-	aliasskintype_t		type;
-	void				*pcachespot;
-	int					skin;
-} maliasskindesc_t;
-
-typedef struct
-{
-	trivertx_t			bboxmin;
-	trivertx_t			bboxmax;
-	int					frame;
-} maliasgroupframedesc_t;
-
-typedef struct
-{
-	int						numframes;
-	int						intervals;
-	maliasgroupframedesc_t	frames[1];
-} maliasgroup_t;
-
-typedef struct
-{
-	int					numskins;
-	int					intervals;
-	maliasskindesc_t	skindescs[1];
-} maliasskingroup_t;
-
-// !!! if this is changed, it must be changed in asm_draw.h too !!!
-typedef struct mtriangle_s {
-	int					facesfront;
-	int					vertindex[3];
-} mtriangle_t;
+typedef struct {
+    alias_frame_type_t type;
+    triangle_vertex_disk_t bounding_box_min;
+    triangle_vertex_disk_t bounding_box_max;
+    int32_t frame;
+    char name[16];
+} alias_frame_description_memory_t;
 
 typedef struct {
-	int					model;
-	int					stverts;
-	int					skindesc;
-	int					triangles;
-	maliasframedesc_t	frames[1];
-} aliashdr_t;
+    alias_skin_type_t type;
+    void *cache_spot_pointer;
+    int32_t skin;
+} model_alias_skin_description_t;
+
+typedef struct {
+    triangle_vertex_disk_t bounding_box_min;
+    triangle_vertex_disk_t bounding_box_max;
+    int32_t frame;
+} alias_group_frame_description_memory_t;
+
+typedef struct {
+    int32_t frames_count;
+    int32_t intervals;
+    alias_group_frame_description_memory_t frames[1];
+} alias_group_memory_t;
+
+typedef struct {
+    int32_t skin_count;
+    int32_t intervals;
+    model_alias_skin_description_t skin_descriptions[1];
+} model_alias_skin_group_t;
+
+// !!! if this is changed, it must be changed in asm_draw.h too !!!
+typedef struct triangle_memory_t {
+    int32_t faces_front;
+    int32_t vertex_index[3];
+} triangle_memory_t;
+
+typedef struct {
+    int32_t model;
+    int32_t texture_coordinate_vertices;
+    int32_t skin_description;
+    int32_t triangles;
+    alias_frame_description_memory_t frames[1];
+} alias_header_t;
 
 //===================================================================
 
@@ -297,106 +249,109 @@ typedef struct {
 // Whole model
 //
 
-typedef enum {mod_brush, mod_sprite, mod_alias} modtype_t;
+typedef enum {
+    MODEL_TYPE_BRUSH,
+    MODEL_TYPE_SPRITE,
+    MODEL_TYPE_ALIAS
+} model_type_t;
 
-#define	EF_ROCKET	1			// leave a trail
-#define	EF_GRENADE	2			// leave a trail
-#define	EF_GIB		4			// leave a trail
-#define	EF_ROTATE	8			// rotate (bonus items)
-#define	EF_TRACER	16			// green split trail
-#define	EF_ZOMGIB	32			// small blood trail
-#define	EF_TRACER2	64			// orange split trail + rotate
-#define	EF_TRACER3	128			// purple trail
+constexpr int32_t EFFECT_ROCKET = 1;      // leave a trail
+constexpr int32_t EFFECT_GRENADE = 2;     // leave a trail
+constexpr int32_t EFFECT_GIB = 4;         // leave a trail
+constexpr int32_t EFFECT_ROTATE = 8;      // rotate (bonus items)
+constexpr int32_t EFFECT_TRACER = 16;     // green split trail
+constexpr int32_t EFFECT_ZOMBIE_GIB = 32; // small blood trail
+constexpr int32_t EFFECT_TRACER_2 = 64;   // orange split trail + rotate
+constexpr int32_t EFFECT_TRACER_3 = 128;  // purple trail
 
-typedef struct model_s
-{
-	char		name[MAX_QPATH];
-	qboolean	needload;		// bmodels and sprites don't cache normally
+typedef struct model_t {
+    char name[QUAKE_PATH_MAX];
+    bool need_load; // bmodels and sprites don't cache normally
 
-	modtype_t	type;
-	int			numframes;
-	synctype_t	synctype;
-	
-	int			flags;
+    model_type_t type;
+    int32_t frames_count;
+    sync_type_t sync_type;
 
-//
-// volume occupied by the model graphics
-//		
-	vec3_t		mins, maxs;
-	float		radius;
+    int32_t flags;
 
-//
-// solid volume for clipping (sent from server)
-//
-	qboolean	clipbox;
-	vec3_t		clipmins, clipmaxs;
+    //
+    // volume occupied by the model graphics
+    //
+    vector_3_t minimums, maximums;
+    float radius;
 
-//
-// brush model
-//
-	int			firstmodelsurface, nummodelsurfaces;
+    //
+    // solid volume for clipping (sent from server)
+    //
+    bool clip_box;
+    vector_3_t clip_minimums, clip_maximums;
 
-	int			numsubmodels;
-	dmodel_t	*submodels;
+    //
+    // brush model
+    //
+    int32_t model_surface_first, model_surfaces_count;
 
-	int			numplanes;
-	mplane_t	*planes;
+    int32_t submodels_count;
+    model_disk_t *submodels;
 
-	int			numleafs;		// number of visible leafs, not counting 0
-	mleaf_t		*leafs;
+    int32_t planes_count;
+    plane_memory_t *planes;
 
-	int			numvertexes;
-	mvertex_t	*vertexes;
+    int32_t leafs_count; // number of visible leafs, not counting 0
+    leaf_memory_t *leafs;
 
-	int			numedges;
-	medge_t		*edges;
+    int32_t vertices_count;
+    vertex_memory_t *vertices;
 
-	int			numnodes;
-	mnode_t		*nodes;
+    int32_t edges_count;
+    edge_memory_t *edges;
 
-	int			numtexinfo;
-	mtexinfo_t	*texinfo;
+    int32_t nodes_count;
+    node_memory_t *nodes;
 
-	int			numsurfaces;
-	msurface_t	*surfaces;
+    int32_t texture_info_count;
+    texture_info_memory_t *texture_info;
 
-	int			numsurfedges;
-	int			*surfedges;
+    int32_t surfaces_count;
+    surface_memory_t *surfaces;
 
-	int			numclipnodes;
-	dclipnode_t	*clipnodes;
+    int32_t surface_edges_count;
+    int32_t *surface_edges;
 
-	int			nummarksurfaces;
-	msurface_t	**marksurfaces;
+    int32_t clip_nodes_count;
+    clip_node_disk_t *clip_nodes;
 
-	hull_t		hulls[MAX_MAP_HULLS];
+    int32_t mark_surfaces_count;
+    surface_slot_t *mark_surfaces;
 
-	int			numtextures;
-	texture_t	**textures;
+    hull_t hulls[MAP_HULLS_MAX];
 
-	byte		*visdata;
-	byte		*lightdata;
-	char		*entities;
+    int32_t textures_count;
+    texture_slot_t *textures;
 
-	unsigned	checksum;		// for world models only
-	unsigned	checksum2;		// for world models only
+    uint8_t *visibility_data;
+    uint8_t *light_data;
+    char *entities;
 
-//
-// additional model data
-//
-	cache_user_t	cache;		// only access through Mod_Extradata
+    uint32_t check_sum;   // for world models only
+    uint32_t check_sum_2; // for world models only
+
+    //
+    // additional model data
+    //
+    cache_user_t cache; // only access through model_extra_data
 
 } model_t;
 
 //============================================================================
 
-void	Mod_Init (void);
-void	Mod_ClearAll (void);
-model_t *Mod_ForName (char *name, qboolean crash);
-void	*Mod_Extradata (model_t *mod);	// handles caching
-void	Mod_TouchModel (char *name);
+void model_initialize(void);
+void model_clear_all(void);
+[[nodiscard]] model_t *model_for_name(const char *name, bool crash);
+[[nodiscard]] void *model_extra_data(model_t *model); // handles caching
+void model_touch(char *name);
 
-mleaf_t *Mod_PointInLeaf (float *p, model_t *model);
-byte	*Mod_LeafPVS (mleaf_t *leaf, model_t *model);
+[[nodiscard]] leaf_memory_t *model_leaf_for_point(float *vector, model_t *model);
+[[nodiscard]] uint8_t *model_leaf_pvs(leaf_memory_t *leaf, model_t *model);
 
-#endif	// __MODEL__
+#endif // MODEL_H
