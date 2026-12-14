@@ -111,6 +111,8 @@ void Sys_Error (char *error, ...)
 	va_start (argptr,error);
 	vsnprintf (string, sizeof(string),error,argptr);
 	va_end (argptr);
+	if (Sim_ErrorHook)
+		Sim_ErrorHook (0, string);
 	printf ("Fatal error: %s\n",string);
 	if (sim_active)
 		Sim_Exit (SIM_EXIT_SYS_ERROR, 1, string);
@@ -173,6 +175,8 @@ Sys_Quit
 */
 void Sys_Quit (void)
 {
+	if (Sim_ErrorHook)
+		Sim_ErrorHook (1, "quit");
 	if (sim_active)
 		Sim_Exit (SIM_EXIT_QUIT, 0, "");
 	exit (0);		// appkit isn't running

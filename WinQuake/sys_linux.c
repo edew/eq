@@ -134,6 +134,8 @@ static char end2[] =
 #endif
 void Sys_Quit (void)
 {
+	if (Sim_ErrorHook)
+		Sim_ErrorHook (1, "quit");
 	Host_Shutdown();
 	if (sim_active) {
 		Sim_Exit(SIM_EXIT_QUIT, 0, "");
@@ -168,6 +170,8 @@ void Sys_Error (char *error, ...)
     va_start (argptr,error);
     vsnprintf (string, sizeof(string),error,argptr);
     va_end (argptr);
+	if (Sim_ErrorHook)
+		Sim_ErrorHook (0, string);
 	fprintf(stderr, "Error: %s\n", string);
 	if (sim_active)
 		Sim_Exit(SIM_EXIT_SYS_ERROR, 1, string);

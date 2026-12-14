@@ -1,0 +1,4 @@
+crash:heap-buffer-overflow W_LoadWadFile@wad.c	tests/fuzz/crashes/nq_wad/0b0aaf00614b
+crash:heap-buffer-overflow W_CleanupName@wad.c W_LoadWadFile@wad.c	tests/fuzz/crashes/nq_wad/1f9f6837e2ae
+flaky:crash	tests/fuzz/crashes/nq_wad/224bbb29c9d6
+crash:heap-buffer-overflow SwapPic@wad.c W_LoadWadFile@wad.c	tests/fuzz/crashes/nq_wad/a6e647f2b8f7

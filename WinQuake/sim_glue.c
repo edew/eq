@@ -60,6 +60,7 @@ static void Sim_SendProbe (void)
 }
 
 static int	pumped_this_frame;
+static int	in_main_loop;	// harnesses call Host_Frame without Sim_MainLoop
 static int	sim_frames;	// frames run, nested ones included
 
 #ifndef SERVERONLY
@@ -67,7 +68,7 @@ void Sim_PumpInput (void)
 {
 	double dt;
 
-	if (!sim_active)
+	if (!sim_active || !in_main_loop)
 		return;
 	if (!pumped_this_frame) {
 		pumped_this_frame = 1;	// the frame's own call: input already applied
@@ -87,6 +88,8 @@ void Sim_PumpInput (void)
 void Sim_MainLoop (void)
 {
 	double dt;
+
+	in_main_loop = 1;
 
 	Sim_SendReply ();	// everything Host_Init printed
 

@@ -33,12 +33,19 @@ Then run `make` (or `make RELEASE=1`). Binaries are written to `build/`:
 
 ## Golden tests
 
-`make test` plays demo1–3 headlessly and checks every rendered frame and the
-full console log (with `developer 1`) against the baselines in
-`tests/golden/nq/`. Any difference fails: a changed pixel, a new warning, an
-extra or missing frame. `make test-asan` does the same with an
-AddressSanitizer build (`make ASAN=1`, in `build-asan/`) against the same
-baselines.
+`make test` runs three suites of deterministic tests and compares every
+rendered frame, the full console log and the engine state against the
+baselines in `tests/golden/`. Any difference fails: a changed pixel, a new
+warning, an extra or missing frame, a changed packet.
+
+- `nq-demos`: NetQuake plays demo1–3 (`tests/golden/nq/`).
+- `qw-maps`: qwsv opens each of the 38 maps and a QuakeWorld client joins,
+  walks, turns, jumps and fires (`tests/golden/qw-maps/`).
+- `qw-play`: scripted multi-player QuakeWorld games
+  (`tests/golden/scenarios/*.sim`, baselines in `tests/golden/qw-play/`).
+
+`make test-asan` does the same with an AddressSanitizer build (`make ASAN=1`,
+in `build-asan/`) against the same baselines.
 
 Extra requirements: `xvfb` and the i386 Mesa GL driver
 (`libgl1-mesa-dri:i386`). Frames are rendered by Mesa's llvmpipe at 320x240
@@ -62,3 +69,71 @@ baseline's version of that frame, build the baseline commit and run
 If a change to the output is intended, re-record with `make golden-update`
 (it checks that two runs agree before writing) and commit the new baselines
 along with the change.
+
+## Simulator
+
+`build/eqsim` (`sim/eqsim/`, C++20) runs the engines in lockstep under a
+virtual clock and a virtual network, so a run is a pure function of its
+scenario. An engine started with `-simfd N` hands its main loop to the
+simulator (`sim/simproto.h`, engine side in `sim/simlink.c`): each frame the
+simulator sends the time step, input events and inbound packets, and the
+engine replies with its outbound packets, console output, a state probe and
+the frame's hash. QuakeWorld servers and clients talk to each other only
+through eqsim, which can add latency, jitter, loss, duplication, corruption
+and truncation from a seeded PRNG.
+
+A scenario file lists processes, scripted input and expectations:
+
+```
+seed 1
+run 14
+net latency 30 jitter 5
+process sv qwsv +deathmatch 1 +map dm1
+process alice qwcl @frames @start=0.2 +name alice +connect {sv}
+at 3.0 alice key uparrow down
+at 4.0 alice console say hello
+expect alice cl_state == 4 by 5
+```
+
+`eqsim run FILE` writes each process's log, frame hashes and probes to
+`--out DIR` and prints a trace hash over all of it. `--dump-packets DIR`
+saves the traffic, `--wrap "/usr/bin/gdb -batch -ex run -ex bt --args"` runs
+each engine under a debugger. `eqsim fuzz qw|nq` generates random scenarios
+(maps, players, keys, mouse, console commands, network faults) and checks
+for crashes, sanitizer reports, hangs, fatal errors, clients that fail to
+connect on a clean network, and runs that are not deterministic. `eqsim gen
+qw --seed N` prints the scenario a seed runs.
+
+## Fuzzing
+
+Bugs found by fuzzing are recorded, not fixed. Each kind of crash has a
+signature (the error kind and the first three engine frames), and
+`tests/fuzz/known/` lists the signatures found so far with an input that
+reproduces each in `tests/fuzz/crashes/`. The fuzz targets fail only on a
+signature that is not yet known.
+
+- `make fuzz-build` builds the engines against a no-op GL, GLX and Xlib
+  (`sim/stubgl.c`; `make STUBGL=1`, plain and with ASan), the libFuzzer
+  harnesses (`make FUZZ=1`, clang, in `build-fuzz/`) and their seed corpora
+  (`tests/fuzz/make_corpus.py`, from the paks and from eqsim runs).
+- `make fuzz-smoke` runs every harness for 30 s and 300 simulator cases.
+- `make fuzz H=<harness> T=<seconds>` runs one harness on every core;
+  `H=sim` runs the simulator fuzzer.
+- `tests/fuzz/run_fuzz.py --record` adds new signatures to `known/`.
+
+| Harness         | Input                         | Code under test                                   |
+|-----------------|-------------------------------|---------------------------------------------------|
+| `nq_demo`       | a .dem demo                   | NQ client message parser, entities, renderer       |
+| `nq_sv_message` | client messages over loopback | NQ server: SV_ReadClientMessage, client commands   |
+| `nq_cmd`        | console text                  | Cbuf, Cmd, aliases, cvars, most commands           |
+| `nq_model`      | .mdl, .spr or .bsp            | model loaders, mesh building, texture upload        |
+| `nq_wad`        | a WAD2 file                   | W_LoadWadFile, lump lookup                          |
+| `nq_pak`        | a pack file                   | COM_LoadPackFile, reading files from it             |
+| `nq_progs`      | progs.dat                     | PR_LoadProgs, spawning start.bsp, QuakeC execution  |
+| `qw_demo`       | a .qwd demo                   | QW client message parser, prediction, renderer      |
+| `qw_skin`       | a PCX skin                    | Skin_Cache                                          |
+| `qw_sv_packet`  | UDP packets from 4 clients    | qwsv: connectionless commands, netchan, client messages |
+
+Fatal errors (Sys_Error, Host_Error) are the engine rejecting an input, not
+crashes: the harnesses catch them through `Sim_ErrorHook`.
+

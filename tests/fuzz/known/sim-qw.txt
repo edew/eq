@@ -1,0 +1,2 @@
+crash:stack-buffer-underflow SV_ExtractFromUserinfo@sv_main.c SVC_DirectConnect@sv_main.c SV_ConnectionlessPacket@sv_main.c	eqsim fuzz qw --seed 192 --count 1
+crash:negative-size-param COM_BlockSequenceCRCByte@common.c SV_ExecuteClientMessage@sv_user.c SV_ReadPackets@sv_main.c	eqsim fuzz qw --seed 233 --count 1

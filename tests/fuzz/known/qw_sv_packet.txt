@@ -1,0 +1,1 @@
+crash:stack-buffer-underflow SV_ExtractFromUserinfo@sv_main.c SVC_DirectConnect@sv_main.c SV_ConnectionlessPacket@sv_main.c	tests/fuzz/crashes/qw_sv_packet/002d991589e9

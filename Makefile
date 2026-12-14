@@ -13,12 +13,28 @@
 #   make test         golden demo tests against build/glquake.glx
 #   make test-asan    golden demo tests against an ASan build
 #   make golden-update  re-record the golden baselines (tests/golden/)
+#   make fuzz-build   stub-GL engines (plain and ASan), libFuzzer harnesses
+#                     (build-fuzz/, needs clang) and their seed corpora
+#   make fuzz-smoke   every harness for 30 s and 200 simulator seeds; fails on
+#                     a crash signature not in tests/fuzz/known/
+#   make fuzz H=nq_demo T=600   one harness (H=sim: the simulator) for T seconds
 
 CC      ?= gcc
+# the x86 assembly is GNU as syntax, which clang's assembler rejects
+ASM_CC  := gcc
 ARCHFLAGS := -m32
 LDFLAGS   := -no-pie
+# FUZZ=1: clang objects with libFuzzer coverage and ASan, stub GL, into
+# build-fuzz/; only the harnesses link (make fuzz-build).
+ifdef FUZZ
+CC      := clang
+STUBGL  := 1
+endif
 # build/, build-asan/, build-stub/ or build-stub-asan/
 BUILD   := build$(if $(STUBGL),-stub)$(if $(ASAN),-asan)
+ifdef FUZZ
+BUILD   := build-fuzz
+endif
 
 COMMON_CFLAGS := $(ARCHFLAGS) -Dstricmp=strcasecmp -fcommon -fno-strict-aliasing \
 	-std=gnu89 -w -MMD -MP -Isim
@@ -27,7 +43,11 @@ COMMON_CFLAGS += -O2 -g
 else
 COMMON_CFLAGS += -O0 -g
 endif
-ifdef ASAN
+ifdef FUZZ
+# the harness provides main; the engine's is renamed out of the way
+SANFLAGS := -fsanitize=address,fuzzer-no-link -fno-omit-frame-pointer
+COMMON_CFLAGS += $(SANFLAGS) -Dmain=eq_engine_main
+else ifdef ASAN
 SANFLAGS := -fsanitize=address -fno-omit-frame-pointer
 COMMON_CFLAGS += $(SANFLAGS)
 LDFLAGS += $(SANFLAGS)
@@ -61,7 +81,27 @@ test-asan: build/eqsim
 golden-update: $(ENGINES) build/eqsim
 	$(GOLDEN) --bin-dir $(BUILD) --update --repeat 2
 
-.PHONY: all clean test test-asan golden-update
+STUB_ENGINES = $(1)/glquake.glx $(1)/glqwcl.glx $(1)/qwsv
+
+fuzz-build: build/eqsim
+	$(MAKE) STUBGL=1 $(call STUB_ENGINES,build-stub)
+	$(MAKE) STUBGL=1 ASAN=1 $(call STUB_ENGINES,build-stub-asan)
+	$(MAKE) FUZZ=1 fuzz-harnesses
+	tests/fuzz/make_corpus.py
+
+fuzz-smoke: fuzz-build
+	tests/fuzz/run_fuzz.py --time 30 --sim 200
+
+H ?= nq_demo
+T ?= 600
+fuzz: fuzz-build
+ifeq ($(H),sim)
+	tests/fuzz/run_fuzz.py --harness --sim $$(( $(T) * 10 ))
+else
+	tests/fuzz/run_fuzz.py --harness $(H) --time $(T) --jobs $$(nproc)
+endif
+
+.PHONY: all clean test test-asan golden-update fuzz-build fuzz-smoke fuzz
 
 ###########################################################################
 # Simulator (sim/eqsim), native C++
@@ -118,7 +158,7 @@ $(BUILD)/nq-gl/%.o: $(NQ)/%.c
 	$(CC) $(COMMON_CFLAGS) -c $< -o $@
 $(BUILD)/nq-gl/%.o: $(NQ)/%.s
 	@mkdir -p $(@D)
-	$(CC) $(COMMON_CFLAGS) -DELF -x assembler-with-cpp -c $< -o $@
+	$(ASM_CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
 
 $(BUILD)/glquake.glx: $(NQ_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)
@@ -160,9 +200,49 @@ $(BUILD)/qw-gl/%.o: $(QWC)/%.c
 	$(CC) $(COMMON_CFLAGS) -c $< -o $@
 $(BUILD)/qw-gl/%.o: $(QWC)/%.s
 	@mkdir -p $(@D)
-	$(CC) $(COMMON_CFLAGS) -DELF -x assembler-with-cpp -c $< -o $@
+	$(ASM_CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
 
 $(BUILD)/qwsv: $(QWSV_OBJS)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_BASE)
 $(BUILD)/glqwcl.glx: $(QWCL_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)
+
+###########################################################################
+# libFuzzer harnesses (tests/fuzz/harness), built by make fuzz-build
+###########################################################################
+
+FUZZ_DIR := tests/fuzz/harness
+NQ_HARNESSES   := nq_demo nq_sv_message nq_cmd nq_model nq_wad nq_pak nq_progs
+QWCL_HARNESSES := qw_demo qw_skin
+QWSV_HARNESSES := qw_sv_packet
+HARNESSES := $(NQ_HARNESSES) $(QWCL_HARNESSES) $(QWSV_HARNESSES)
+
+ifdef FUZZ
+HARNESS_CFLAGS := -I$(FUZZ_DIR) -DEQ_ROOT='"$(CURDIR)"'
+HARNESS_LINK = $(CC) $(ARCHFLAGS) -no-pie -fsanitize=fuzzer,address -o $@ $^ -ldl -lm
+FUZZ_COMMON := $(BUILD)/harness/fuzz.o $(BUILD)/sim-c/stubgl.o
+
+$(BUILD)/harness/fuzz.o: $(FUZZ_DIR)/fuzz.c
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_CFLAGS) $(HARNESS_CFLAGS) -c $< -o $@
+
+$(patsubst %,$(BUILD)/harness/%.o,$(NQ_HARNESSES)): $(BUILD)/harness/%.o: $(FUZZ_DIR)/nq.c
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_CFLAGS) -I$(NQ) $(HARNESS_CFLAGS) -DHARNESS_$* -c $< -o $@
+$(patsubst %,$(BUILD)/harness/%.o,$(QWCL_HARNESSES)): $(BUILD)/harness/%.o: $(FUZZ_DIR)/qwcl.c
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_CFLAGS) -I$(QWC) $(HARNESS_CFLAGS) -DHARNESS_$* -c $< -o $@
+$(patsubst %,$(BUILD)/harness/%.o,$(QWSV_HARNESSES)): $(BUILD)/harness/%.o: $(FUZZ_DIR)/qwsv.c
+	@mkdir -p $(@D)
+	$(CC) $(QWSV_CFLAGS) $(HARNESS_CFLAGS) -DHARNESS_$* -c $< -o $@
+
+$(patsubst %,$(BUILD)/%,$(NQ_HARNESSES)): $(BUILD)/%: $(BUILD)/harness/%.o $(FUZZ_COMMON) $(NQ_GL_OBJS)
+	$(HARNESS_LINK)
+$(patsubst %,$(BUILD)/%,$(QWCL_HARNESSES)): $(BUILD)/%: $(BUILD)/harness/%.o $(FUZZ_COMMON) $(QWCL_GL_OBJS)
+	$(HARNESS_LINK)
+$(patsubst %,$(BUILD)/%,$(QWSV_HARNESSES)): $(BUILD)/%: $(BUILD)/harness/%.o $(FUZZ_COMMON) $(QWSV_OBJS)
+	$(HARNESS_LINK)
+
+fuzz-harnesses: $(patsubst %,$(BUILD)/%,$(HARNESSES))
+.PHONY: fuzz-harnesses
+endif

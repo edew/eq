@@ -16,6 +16,8 @@ the simulator is a protocol error and ends the process.
 int		sim_active;
 sim_addr_t	sim_local_addr;
 
+void (*Sim_ErrorHook) (int quit, const char *text);
+
 static int	sim_fd = -1;
 
 /*
@@ -341,6 +343,26 @@ int Sim_NextPacket (sim_addr_t *from, unsigned char *buf, int max)
 	*from = p->from;
 	memcpy (buf, queue_store[queue_current] + p->offset, p->length);
 	return p->length;
+}
+
+void Sim_InjectPacket (const sim_addr_t *from, const void *data, int length)
+{
+	unsigned char rec[sizeof(sim_addr_t) + SIM_PACKET_MAX];
+
+	if (length < 0 || length > SIM_PACKET_MAX)
+		return;
+	if (queue_head > 0)
+		Sim_QueueCompact ();
+	memcpy (rec, from, sizeof(*from));
+	memcpy (rec + sizeof(*from), data, length);
+	Sim_QueuePacket (rec, (int)sizeof(*from) + length);
+}
+
+void Sim_ClearPackets (void)
+{
+	queue_head = 0;
+	queue_count = 0;
+	queue_used = 0;
 }
 
 void Sim_SendPacket (const sim_addr_t *to, const void *data, int length)

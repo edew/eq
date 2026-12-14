@@ -26,6 +26,16 @@ typedef struct {
 extern int	sim_active;		/* started with -simfd */
 extern sim_addr_t	sim_local_addr;	/* from -simaddr */
 
+/* Set by test harnesses (tests/fuzz/harness): called first by Sys_Error
+(quit 0) and Sys_Quit (quit 1). It may longjmp; if it returns, the engine
+exits as usual. NULL in the engines. */
+extern void (*Sim_ErrorHook) (int quit, const char *text);
+
+/* For test harnesses: queue an inbound packet as if it came in a FRAME, and
+drop all queued packets. */
+void Sim_InjectPacket (const sim_addr_t *from, const void *data, int length);
+void Sim_ClearPackets (void);
+
 /* Parses -simfd / -simaddr. Call first thing in main; harmless without them. */
 void Sim_Init (int argc, char **argv);
 

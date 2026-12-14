@@ -1,0 +1,6 @@
+crash:heap-buffer-overflow Mod_LoadAllSkins@gl_model.c Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/01173ae8a34e
+crash:heap-buffer-overflow Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c Mod_ForName@gl_model.c	tests/fuzz/crashes/nq_model/0718ce7dc486
+crash:heap-buffer-overflow GL_MakeAliasModelDisplayLists@gl_mesh.c Mod_LoadAliasModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/1b536cb88685
+flaky:crash	tests/fuzz/crashes/nq_model/4d6620b8cc0c
+crash:heap-buffer-overflow Mod_LoadTextures@gl_model.c Mod_LoadBrushModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/71acb9b2a502
+crash:heap-buffer-overflow Mod_FloodFillSkin@gl_model.c Mod_LoadAllSkins@gl_model.c Mod_LoadAliasModel@gl_model.c	tests/fuzz/crashes/nq_model/8ac62636daba
