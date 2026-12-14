@@ -4,3 +4,4 @@ crash:heap-buffer-overflow GL_MakeAliasModelDisplayLists@gl_mesh.c Mod_LoadAlias
 flaky:crash	tests/fuzz/crashes/nq_model/4d6620b8cc0c
 crash:heap-buffer-overflow Mod_LoadTextures@gl_model.c Mod_LoadBrushModel@gl_model.c Mod_LoadModel@gl_model.c	tests/fuzz/crashes/nq_model/71acb9b2a502
 crash:heap-buffer-overflow Mod_FloodFillSkin@gl_model.c Mod_LoadAllSkins@gl_model.c Mod_LoadAliasModel@gl_model.c	tests/fuzz/crashes/nq_model/8ac62636daba
+crash:global-buffer-overflow Mod_FindName@gl_model.c	tests/fuzz/crashes/nq_model/b2ece7dde486
