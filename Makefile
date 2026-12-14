@@ -20,6 +20,9 @@
 #   make fuzz H=nq_demo T=600   one harness (H=sim: the simulator) for T seconds
 
 CC      ?= gcc
+# Fix __DATE__/__TIME__ (gcc and clang honour this): QW draws a build number
+# derived from the date on screen, so without it the golden frames change daily.
+export SOURCE_DATE_EPOCH := 1797163200
 # the x86 assembly is GNU as syntax, which clang's assembler rejects
 ASM_CC  := gcc
 ARCHFLAGS := -m32
