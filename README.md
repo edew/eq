@@ -14,14 +14,24 @@ See [TIGERSTYLE.md](./TIGERSTYLE.md).
 
 ## Building
 
-The engine is still 32-bit i386 only (it depends on the original x86 assembly),
-so a multilib toolchain and i386 X11/GL development libraries are required.
-On Debian/Ubuntu:
+The build uses the LLVM toolchain only (clang, lld, compiler-rt, libunwind,
+libc++); GCC is not needed. The engine is still 32-bit i386 only (it depends
+on the original x86 assembly), so the i386 C library and X11/GL development
+libraries are required too. On Debian/Ubuntu:
 
 ```
 sudo dpkg --add-architecture i386
-sudo apt install gcc-multilib libx11-dev:i386 libxext-dev:i386 libgl-dev:i386
+sudo apt install clang lld libclang-rt-dev libc6-dev-i386 \
+    libunwind-21-dev libc++-21-dev libc++abi-21-dev llvm-libunwind1:i386 \
+    libx11-dev:i386 libxext-dev:i386 libgl-dev:i386
 ```
+
+(`21` is the LLVM major version that `clang --version` reports. Only the
+i386 libunwind *runtime* is listed: `libunwind-21-dev:i386` conflicts with the
+amd64 package, so the Makefile links `libunwind.so.1` by name. The fuzz
+harnesses also link the `libstdc++.so.6` runtime, because Ubuntu's libFuzzer is
+built against it; it comes with the i386 Mesa driver.) Float
+arithmetic is compiled to SSE2 rather than x87, so an SSE2 CPU is required.
 
 Then run `make` (or `make RELEASE=1`). Binaries are written to `build/`:
 

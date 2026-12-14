@@ -14,23 +14,31 @@
 #   make test-asan    golden demo tests against an ASan build
 #   make golden-update  re-record the golden baselines (tests/golden/)
 #   make fuzz-build   stub-GL engines (plain and ASan), libFuzzer harnesses
-#                     (build-fuzz/, needs clang) and their seed corpora
+#                     (build-fuzz/) and their seed corpora
 #   make fuzz-smoke   every harness for 30 s and 200 simulator seeds; fails on
 #                     a crash signature not in tests/fuzz/known/
 #   make fuzz H=nq_demo T=600   one harness (H=sim: the simulator) for T seconds
 
-CC      ?= gcc
-# Fix __DATE__/__TIME__ (gcc and clang honour this): QW draws a build number
+# The whole build uses the LLVM toolchain and nothing from GCC: clang and its
+# integrated assembler, lld, compiler-rt in place of libgcc, LLVM's libunwind
+# where an unwinder is needed (the sanitizers) and libc++ for eqsim.
+# --gcc-toolchain pointing nowhere stops clang from borrowing headers, crt
+# files or libraries from a GCC installation that happens to be present.
+CC      := clang
+CXX     := clang++
+NOGCC   := --gcc-toolchain=/nonexistent
+# Fix __DATE__/__TIME__ (clang honours this): QW draws a build number
 # derived from the date on screen, so without it the golden frames change daily.
 export SOURCE_DATE_EPOCH := 1797163200
-# the x86 assembly is GNU as syntax, which clang's assembler rejects
-ASM_CC  := gcc
-ARCHFLAGS := -m32
-LDFLAGS   := -no-pie
-# FUZZ=1: clang objects with libFuzzer coverage and ASan, stub GL, into
+# SSE2 float math: every float operation rounds exactly as C says, so results
+# do not depend on when the compiler spills x87's 80-bit registers. With x87,
+# gcc and clang builds render different frames; with SSE2 they are identical.
+# The hand-written assembly still uses x87 and is unaffected.
+ARCHFLAGS := -m32 -msse2 -mfpmath=sse $(NOGCC)
+LDFLAGS   := -no-pie -fuse-ld=lld --rtlib=compiler-rt
+# FUZZ=1: objects with libFuzzer coverage and ASan, stub GL, into
 # build-fuzz/; only the harnesses link (make fuzz-build).
 ifdef FUZZ
-CC      := clang
 STUBGL  := 1
 endif
 # build/, build-asan/, build-stub/ or build-stub-asan/
@@ -54,6 +62,14 @@ else ifdef ASAN
 SANFLAGS := -fsanitize=address -fno-omit-frame-pointer
 COMMON_CFLAGS += $(SANFLAGS)
 LDFLAGS += $(SANFLAGS)
+endif
+# ASan's slow unwinder calls _Unwind_Backtrace; plain C binaries need none.
+# It comes from LLVM's libunwind, named by soname: Debian's i386 and amd64
+# libunwind-21-dev conflict, so only the i386 runtime (llvm-libunwind1:i386)
+# is installed, without the libunwind.so link that --unwindlib would need.
+LDFLAGS += --unwindlib=none
+ifneq ($(FUZZ)$(ASAN),)
+LDFLAGS += -l:libunwind.so.1
 endif
 
 LDLIBS_BASE := -lm
@@ -110,8 +126,9 @@ endif
 # Simulator (sim/eqsim), native C++
 ###########################################################################
 
-CXX      ?= g++
-SIM_CXXFLAGS := -std=c++20 -O2 -g -Wall -Wextra -MMD -MP
+SIM_CXXFLAGS := -std=c++20 -O2 -g -Wall -Wextra -MMD -MP -stdlib=libc++ $(NOGCC)
+SIM_LDFLAGS  := -stdlib=libc++ $(NOGCC) -fuse-ld=lld --rtlib=compiler-rt \
+	--unwindlib=libunwind
 EQSIM_SRCS := main util scenario engine world fuzz
 EQSIM_OBJS := $(patsubst %,build/eqsim-obj/%.o,$(EQSIM_SRCS))
 
@@ -120,7 +137,7 @@ build/eqsim-obj/%.o: sim/eqsim/%.cpp
 	$(CXX) $(SIM_CXXFLAGS) -c $< -o $@
 
 build/eqsim: $(EQSIM_OBJS)
-	$(CXX) -o $@ $^ -lpthread
+	$(CXX) $(SIM_LDFLAGS) -o $@ $^ -lpthread
 
 all: build/eqsim
 
@@ -133,6 +150,8 @@ all: build/eqsim
 
 SIMLINK_OBJ  := $(BUILD)/sim-c/simlink.o
 FRAMECAP_OBJ := $(BUILD)/sim-c/framecap.o
+# sanitizer builds: libgcc-style __register_frame for Mesa (sim/unwind_shim.c)
+UNWIND_SHIM  := $(if $(FUZZ)$(ASAN),$(BUILD)/sim-c/unwind_shim.o)
 
 $(BUILD)/sim-c/%.o: sim/%.c
 	@mkdir -p $(@D)
@@ -161,9 +180,9 @@ $(BUILD)/nq-gl/%.o: $(NQ)/%.c
 	$(CC) $(COMMON_CFLAGS) -c $< -o $@
 $(BUILD)/nq-gl/%.o: $(NQ)/%.s
 	@mkdir -p $(@D)
-	$(ASM_CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
+	$(CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
 
-$(BUILD)/glquake.glx: $(NQ_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
+$(BUILD)/glquake.glx: $(NQ_GL_OBJS) $(UNWIND_SHIM) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)
 
 ###########################################################################
@@ -203,11 +222,11 @@ $(BUILD)/qw-gl/%.o: $(QWC)/%.c
 	$(CC) $(COMMON_CFLAGS) -c $< -o $@
 $(BUILD)/qw-gl/%.o: $(QWC)/%.s
 	@mkdir -p $(@D)
-	$(ASM_CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
+	$(CC) $(ARCHFLAGS) -Isim -DELF -x assembler-with-cpp -c $< -o $@
 
 $(BUILD)/qwsv: $(QWSV_OBJS)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_BASE)
-$(BUILD)/glqwcl.glx: $(QWCL_GL_OBJS) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
+$(BUILD)/glqwcl.glx: $(QWCL_GL_OBJS) $(UNWIND_SHIM) $(if $(STUBGL),$(BUILD)/sim-c/stubgl.o)
 	$(CC) $(ARCHFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS_GLX) $(LDLIBS_BASE)
 
 ###########################################################################
@@ -222,7 +241,12 @@ HARNESSES := $(NQ_HARNESSES) $(QWCL_HARNESSES) $(QWSV_HARNESSES)
 
 ifdef FUZZ
 HARNESS_CFLAGS := -I$(FUZZ_DIR) -DEQ_ROOT='"$(CURDIR)"'
-HARNESS_LINK = $(CC) $(ARCHFLAGS) -no-pie -fsanitize=fuzzer,address -o $@ $^ -ldl -lm
+# Ubuntu builds compiler-rt's libFuzzer against libstdc++ (its symbols use
+# std::__cxx11), so it cannot link with libc++. Take libstdc++ as a runtime
+# library by soname (libstdc++6:i386, which Mesa's i386 llvmpipe also needs):
+# no GCC headers or dev packages, and clang still sees no GCC installation.
+HARNESS_LINK = $(CC) $(ARCHFLAGS) $(LDFLAGS) -fsanitize=fuzzer,address -nostdlib++ -o $@ $^ -ldl -lm \
+	-l:libstdc++.so.6
 FUZZ_COMMON := $(BUILD)/harness/fuzz.o $(BUILD)/sim-c/stubgl.o
 
 $(BUILD)/harness/fuzz.o: $(FUZZ_DIR)/fuzz.c
